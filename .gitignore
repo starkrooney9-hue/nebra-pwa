@@ -1,0 +1,3 @@
+.env
+*.pat
+.DS_Store
