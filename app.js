@@ -1,5 +1,5 @@
 // Backend API URL (We will connect this in Step 2)
-const API_BASE_URL = "http://localhost:5000/api";
+const API_BASE_URL = "https://nebra-pwa-backend-production.up.railway.app/api";
 
 const menuToggleBtn = document.getElementById("menu-toggle-btn");
 const sidebar = document.getElementById("sidebar");
