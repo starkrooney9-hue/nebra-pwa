@@ -54,11 +54,9 @@ async function handleSend() {
     const data = await response.json();
     appendMessage(data.reply, "ai");
   } catch (err) {
-    // Fallback test message while testing frontend standalone
-    setTimeout(() => {
-      appendMessage(`[Frontend Test] Nebra received: "${text}"`, "ai");
-    }, 300);
-  }
+  appendMessage(`Error: ${err.message}`, "ai");
+}
+
 }
 
 sendBtn.addEventListener("click", handleSend);
