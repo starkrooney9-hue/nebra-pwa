@@ -11,7 +11,8 @@ const messagesContainer = document.getElementById("messages-container");
 const chatArea = document.getElementById("chat-area");
 const fileInput = document.getElementById("file-input");
 
-// Toggle Sidebar Drawer
+let activeConversationId = null;
+
 function toggleSidebar() {
   sidebar.classList.toggle("hidden");
   sidebarBackdrop.classList.toggle("hidden");
@@ -21,20 +22,19 @@ menuToggleBtn.addEventListener("click", toggleSidebar);
 sidebarBackdrop.addEventListener("click", toggleSidebar);
 
 newChatBtn.addEventListener("click", () => {
+  activeConversationId = null;
   messagesContainer.innerHTML = "";
   toggleSidebar();
 });
 
-// Append Message Bubble
 function appendMessage(text, sender) {
   const div = document.createElement("div");
   div.className = `message ${sender}`;
   div.textContent = text;
   messagesContainer.appendChild(div);
   chatArea.scrollTop = chatArea.scrollHeight;
+  return div;
 }
-
-// Send Message Handler
 async function handleSend() {
   const text = messageInput.value.trim();
   if (!text) return;
@@ -42,12 +42,21 @@ async function handleSend() {
   appendMessage(text, "user");
   messageInput.value = "";
 
-  // Temporary local test response until Step 2 Backend is running
+  const aiDiv = appendMessage("...", "ai");
+
   try {
-    const response = await fetch(`${API_BASE_URL}/chat`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: text })
+    let streamed = false;
+    await nebra.streamMessage({
+      message: text,
+      conversationId: activeConversationId,
+      onToken: (_chunk, fullText) => {
+        if (!streamed) {
+          aiDiv.textContent = "";
+          streamed = true;
+        }
+        aiDiv.textContent = fullText;
+        chatArea.scrollTop = chatArea.scrollHeight;
+      },
     });
 
     if (!response.ok) throw new Error("Backend offline");
@@ -64,15 +73,19 @@ messageInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") handleSend();
 });
 
-fileInput.addEventListener("change", (e) => {
+fileInput.addEventListener("change", async (e) => {
   const file = e.target.files[0];
-  if (file) appendMessage(`Attached: ${file.name}`, "user");
+  if (!file) return;
+  appendMessage(`Attached: ${file.name}`, "user");
+  try {
+    await nebra.uploadFile(file);
+  } catch (_err) {
+    // Keep UI responsive if backend is offline
+  }
 });
 
-// Register PWA Service Worker
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
 }
-
