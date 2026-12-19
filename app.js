@@ -46,9 +46,10 @@ async function handleSend() {
 
   try {
     let streamed = false;
-    await nebra.streamMessage({
-      message: text,
-      conversationId: activeConversationId,
+            await nebra.streamMessage({
+          content: text,
+          conversationId: activeConversationId,
+
       onToken: (_chunk, fullText) => {
         if (!streamed) {
           aiDiv.textContent = "";
