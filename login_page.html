@@ -772,8 +772,8 @@
      */
     const NEBRA_CONFIG = {
       API_BASE_URL: "https://your-nebra-backend.up.railway.app", // <-- Update this later
-      CHAT_REDIRECT_URL: "/chat",                                // Existing NEBRA main AI chat page
-      SIGNUP_URL: "/signup",                                     // Separate NEBRA sign-up page
+      CHAT_REDIRECT_URL: "./index.html",                                // Existing NEBRA main AI chat page
+      SIGNUP_URL: "./signup_page.html",                                     // Separate NEBRA sign-up page
       ENDPOINTS: {
         LOGIN: "/api/auth/login",
         REQUEST_RESET: "/api/auth/password-reset/request",
@@ -978,6 +978,7 @@
 
         if (data.access_token) {
           sessionStorage.setItem("nebra_access_token", data.access_token);
+          localStorage.setItem("nebra_has_account", "1");
         }
 
         showBanner(loginStatus, "success", "Signed in! Redirecting to Nebra...");

@@ -432,6 +432,17 @@
     </svg>
 
   </main>
+<script>
+  setTimeout(function () {
+    var token = sessionStorage.getItem("nebra_access_token");
+    if (token) {
+      window.location.replace("./index.html");
+      return;
+    }
+    var hasAccount = localStorage.getItem("nebra_has_account");
+    window.location.replace(hasAccount === "1" ? "./login_page.html" : "./signup_page.html");
+  }, 1500);
+</script>
 </body>
 </html>
 
