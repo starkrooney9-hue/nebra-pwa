@@ -885,7 +885,6 @@
               password: passwordInput.value
             }
           : {
-              method: "email",
               email: emailInput.value.trim(),
               password: passwordInput.value
             };
@@ -910,7 +909,10 @@
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-          throw new Error(data.message || "Registration failed. Please try again.");
+          const detail = Array.isArray(data.detail)
+          ? data.detail.map((e) => e.msg || e).join(" ")
+          : data.detail;
+        throw new Error(detail || data.message || "Registration failed. Please try again.");
         }
 
         showStatus("success", "Account created successfully! Redirecting to NEBRA...");
