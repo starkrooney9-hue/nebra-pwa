@@ -87,7 +87,9 @@
     <script src="app.js"></script>
 
 <script>
-  if (!sessionStorage.getItem("nebra_access_token")) {
+  var __nebraToken = sessionStorage.getItem("nebra_access_token") || localStorage.getItem("nebra_access_token");
+if (__nebraToken && !sessionStorage.getItem("nebra_access_token")) { sessionStorage.setItem("nebra_access_token", __nebraToken); }
+if (!__nebraToken) {
     var hasAccount = localStorage.getItem("nebra_has_account");
     window.location.replace(hasAccount === "1" ? "./login_page.html" : "./opening_page.html");
   }

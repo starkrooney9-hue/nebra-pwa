@@ -915,7 +915,12 @@
         throw new Error(detail || data.message || "Registration failed. Please try again.");
         }
 
-        showStatus("success", "Account created successfully! Redirecting to NEBRA...");
+        if (data.access_token) {
+  sessionStorage.setItem("nebra_access_token", data.access_token);
+  localStorage.setItem("nebra_access_token", data.access_token);
+}
+localStorage.setItem("nebra_has_account", "1");
+showStatus("success", "Account created successfully! Redirecting to NEBRA...");
         setTimeout(() => {
           window.location.href = NEBRA_CONFIG.APP_HOME_URL;
         }, 1000);
