@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEBRA — Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-black: #000000;
+      --surface-input: #111116;
+      --surface-input-focus: #16161d;
+      --surface-tab: #121218;
+      --border-subtle: #383842;
+      --border-focus: #8b3dff;
+      --text-white: #ffffff;
+      --text-muted: #a1a1aa;
+      --purple-link: #a832ff;
+      --purple-link-hover: #c26dff;
+      --purple-grad: linear-gradient(90deg, #9d00ff 0%, #7d12ff 52%, #6e10ff 100%);
+      --purple-grad-hover: linear-gradient(90deg, #b026ff 0%, #8d2eff 52%, #7c26ff 100%);
+      --error-bg: rgba(239, 68, 68, 0.14);
+      --error-border: rgba(239, 68, 68, 0.45);
+      --error-text: #fca5a5;
+      --success-bg: rgba(34, 197, 94, 0.14);
+      --success-border: rgba(34, 197, 94, 0.45);
+      --success-text: #86efac;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-black);
+      color: var(--text-white);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100dvh;
+      padding: 28px 20px 36px;
+    }
+
+    /* Corner Purple Neon Ribbon Glows */
+    .bg-glow-tl {
+      position: fixed;
+      top: -12px;
+      left: -12px;
+      width: min(360px, 85vw);
+      height: auto;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.95;
+    }
+
+    .bg-glow-br {
+      position: fixed;
+      bottom: -14px;
+      right: -14px;
+      width: min(360px, 85vw);
+      height: auto;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.95;
+    }
+
+    .login-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 410px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Brand Header */
+    .brand-logo {
+      width: 96px;
+      height: 82px;
+      margin-bottom: 6px;
+      filter: drop-shadow(0 0 18px rgba(157, 0, 255, 0.35));
+    }
+
+    .brand-name {
+      font-size: 2.05rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-white);
+      line-height: 1.1;
+      margin-bottom: 18px;
+    }
+
+    .heading {
+      font-size: 2.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-white);
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 1.05rem;
+      font-weight: 400;
+      color: #e4e4e7;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    /* Segmented Tabs (Phone / Email) */
+    .tab-bar {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background-color: var(--surface-tab);
+      border: 1px solid #2b2b34;
+      border-radius: 999px;
+      padding: 2px;
+      margin-bottom: 24px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-white);
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 600;
+      height: 48px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: pointer;
+      transition: background 0.25s ease, box-shadow 0.25s ease, color 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--purple-grad);
+      box-shadow: 0 0 18px rgba(139, 0, 255, 0.35);
+    }
+
+    .tab-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    /* Form Layout */
+    .auth-form {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Input Boxes */
+    .input-group {
+      width: 100%;
+      height: 54px;
+      background-color: var(--surface-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      margin-bottom: 16px;
+      overflow: hidden;
+      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .input-group:focus-within {
+      border-color: var(--border-focus);
+      background-color: var(--surface-input-focus);
+      box-shadow: 0 0 0 3px rgba(139, 61, 255, 0.16);
+    }
+
+    .country-select-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 12px 0 14px;
+      height: 100%;
+      border-right: 1px solid #30303a;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .country-flag {
+      width: 24px;
+      height: 16px;
+      border-radius: 2px;
+      display: block;
+      object-fit: cover;
+      flex-shrink: 0;
+      font-size: 1.05rem;
+      line-height: 1;
+    }
+
+    .country-code-label {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text-white);
+      white-space: nowrap;
+    }
+
+    .country-chevron {
+      width: 14px;
+      height: 14px;
+      color: #d4d4d8;
+      margin-left: 1px;
+    }
+
+    .country-native-select {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .field-icon {
+      width: 20px;
+      height: 20px;
+      margin-left: 16px;
+      margin-right: 4px;
+      color: var(--text-white);
+      flex-shrink: 0;
+    }
+
+    .text-input {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-white);
+      font-family: inherit;
+      font-size: 0.98rem;
+      padding: 0 14px;
+    }
+
+    .text-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .toggle-pw-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      color: var(--text-white);
+      width: 46px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      opacity: 0.9;
+      transition: opacity 0.2s ease;
+    }
+
+    .toggle-pw-btn:hover {
+      opacity: 1;
+    }
+
+    .toggle-pw-btn svg {
+      width: 21px;
+      height: 21px;
+    }
+
+    /* Forgot Password Link */
+    .forgot-row {
+      width: 100%;
+      display: flex;
+      justify-content: flex-end;
+      margin-top: -2px;
+      margin-bottom: 22px;
+    }
+
+    .text-link {
+      appearance: none;
+      background: none;
+      border: none;
+      color: var(--purple-link);
+      font-family: inherit;
+      font-size: 0.93rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    .text-link:hover {
+      color: var(--purple-link-hover);
+      text-decoration: underline;
+    }
+
+    /* Status Banners */
+    .status-banner {
+      width: 100%;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.88rem;
+      line-height: 1.4;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .status-banner.error {
+      display: block;
+      background-color: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+    }
+
+    .status-banner.success {
+      display: block;
+      background-color: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success-text);
+    }
+
+    /* Primary Gradient Button */
+    .primary-btn {
+      width: 100%;
+      height: 54px;
+      border: none;
+      border-radius: 999px;
+      background: var(--purple-grad);
+      color: var(--text-white);
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(138, 0, 255, 0.35);
+      transition: transform 0.12s ease, background 0.2s ease, opacity 0.2s ease;
+    }
+
+    .primary-btn:hover:not(:disabled) {
+      background: var(--purple-grad-hover);
+    }
+
+    .primary-btn:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .primary-btn svg {
+      width: 21px;
+      height: 21px;
+      flex-shrink: 0;
+    }
+
+    .spinner {
+      width: 19px;
+      height: 19px;
+      border: 2.5px solid rgba(255, 255, 255, 0.32);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Divider & Sign Up Footer */
+    .divider {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 26px 0 18px;
+      color: #f4f4f5;
+      font-size: 0.92rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background-color: #2f2f37;
+    }
+
+    .signup-row {
+      font-size: 0.95rem;
+      color: #f4f4f5;
+      text-align: center;
+    }
+
+    .signup-row a {
+      margin-left: 4px;
+    }
+
+    /* Forgot Password Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 20;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      background: #0b0b0f;
+      border: 1px solid #30303b;
+      border-radius: 22px;
+      padding: 24px 20px;
+      box-shadow: 0 16px 48px rgba(125, 18, 255, 0.22);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-white);
+    }
+
+    .modal-close {
+      appearance: none;
+      background: #17171f;
+      border: 1px solid #30303a;
+      color: #e4e4e7;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 1.2rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 18px;
+    }
+
+    .recovery-step-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--purple-link);
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .modal-secondary-btn {
+      width: 100%;
+      height: 44px;
+      margin-top: 10px;
+      background: transparent;
+      border: 1px solid #333340;
+      border-radius: 999px;
+      color: #e4e4e7;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    @media (max-width: 360px) {
+      .heading { font-size: 1.95rem; }
+      .brand-name { font-size: 1.75rem; }
+      .brand-logo { width: 82px; height: 70px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top-Left Neon Purple Wave -->
+  <svg class="bg-glow-tl" viewBox="0 0 360 280" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <radialGradient id="tlGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(20 10) rotate(35) scale(310 210)">
+        <stop offset="0%" stop-color="#9B1CFF" stop-opacity="0.72" />
+        <stop offset="45%" stop-color="#4A008F" stop-opacity="0.32" />
+        <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="tlRibbon" x1="0" y1="0" x2="220" y2="180" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#D46BFF" stop-opacity="0.95" />
+        <stop offset="50%" stop-color="#7D12FF" stop-opacity="0.55" />
+        <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+      </linearGradient>
+    </defs>
+    <path d="M0 0H260C180 70 110 120 0 250V0Z" fill="url(#tlGlow)" />
+    <path d="M-10 125C60 72 125 65 215 -8" stroke="url(#tlRibbon)" stroke-width="2.5" />
+    <path d="M-10 165C55 110 105 70 168 -10" stroke="url(#tlRibbon)" stroke-width="1.5" opacity="0.65" />
+  </svg>
+
+  <!-- Bottom-Right Neon Purple Wave -->
+  <svg class="bg-glow-br" viewBox="0 0 360 260" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <radialGradient id="brGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(340 245) rotate(-148) scale(310 190)">
+        <stop offset="0%" stop-color="#A51BFF" stop-opacity="0.72" />
+        <stop offset="48%" stop-color="#4A008F" stop-opacity="0.3" />
+        <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="brRibbon" x1="360" y1="260" x2="120" y2="90" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#D97BFF" stop-opacity="0.95" />
+        <stop offset="50%" stop-color="#7D12FF" stop-opacity="0.55" />
+        <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+      </linearGradient>
+    </defs>
+    <path d="M360 260H90C185 205 265 140 360 20V260Z" fill="url(#brGlow)" />
+    <path d="M120 268C215 210 278 168 370 112" stroke="url(#brRibbon)" stroke-width="2.5" />
+    <path d="M165 268C245 218 298 185 370 138" stroke="url(#brRibbon)" stroke-width="1.5" opacity="0.65" />
+  </svg>
+
+  <!-- Main Login Card -->
+  <main class="login-container">
+    <!-- NEBRA Ribbon N Logo -->
+    <svg class="brand-logo" viewBox="0 0 120 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="NEBRA logo">
+      <defs>
+        <linearGradient id="nGradMain" x1="12" y1="16" x2="108" y2="80" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#9B2CFF" />
+          <stop offset="35%" stop-color="#F07AFF" />
+          <stop offset="68%" stop-color="#8A1CFF" />
+          <stop offset="100%" stop-color="#6812FF" />
+        </linearGradient>
+        <linearGradient id="nGradHighlight" x1="20" y1="12" x2="66" y2="76" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#E2A4FF" stop-opacity="0.95" />
+          <stop offset="100%" stop-color="#7B18FF" stop-opacity="0.2" />
+        </linearGradient>
+      </defs>
+      <path d="M16 78V38C16 20 34 14 46 28L74 68C86 82 104 76 104 58V18C104 14 96 14 92 18" stroke="url(#nGradMain)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M16 78V38C16 20 34 14 46 28L60 48" stroke="url(#nGradHighlight)" stroke-width="8" stroke-linecap="round" opacity="0.7" />
+    </svg>
+
+    <div class="brand-name">NEBRA</div>
+    <h1 class="heading">Welcome back</h1>
+    <p class="subtitle">Sign in to continue to Nebra</p>
+
+    <!-- Selectable Login Method Tabs -->
+    <div class="tab-bar" role="tablist" aria-label="Login method">
+      <button type="button" class="tab-btn active" id="tabPhone" role="tab" aria-selected="true" data-method="phone">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
+        </svg>
+        <span>Phone</span>
+      </button>
+      <button type="button" class="tab-btn" id="tabEmail" role="tab" aria-selected="false" data-method="email">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
+          <path d="M3 7l9 6 9-6"></path>
+        </svg>
+        <span>Email</span>
+      </button>
+    </div>
+
+    <div id="loginStatus" class="status-banner" role="alert" aria-live="polite"></div>
+
+    <form id="loginForm" class="auth-form" novalidate>
+      <!-- PHONE INPUT (Default) -->
+      <div id="phoneFieldWrap" class="input-group">
+        <label class="country-select-wrap" for="countryCodeSelect" title="Select country code">
+          <span id="countryFlag" class="country-flag" aria-hidden="true">🇺🇬</span>
+          <span id="countryCodeLabel" class="country-code-label">+256</span>
+          <svg class="country-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9l6 6 6-6"></path>
+          </svg>
+          <select id="countryCodeSelect" class="country-native-select" aria-label="Country code">
+            <option value="+256" data-flag="🇺🇬" selected>Uganda (+256)</option>
+            <option value="+254" data-flag="🇰🇪">Kenya (+254)</option>
+            <option value="+255" data-flag="🇹🇿">Tanzania (+255)</option>
+            <option value="+250" data-flag="🇷🇼">Rwanda (+250)</option>
+            <option value="+211" data-flag="🇸🇸">South Sudan (+211)</option>
+            <option value="+243" data-flag="🇨🇩">DR Congo (+243)</option>
+            <option value="+234" data-flag="🇳🇬">Nigeria (+234)</option>
+            <option value="+27" data-flag="🇿🇦">South Africa (+27)</option>
+            <option value="+44" data-flag="🇬🇧">United Kingdom (+44)</option>
+            <option value="+1" data-flag="🇺🇸">United States (+1)</option>
+          </select>
+        </label>
+        <input
+          type="tel"
+          id="phoneInput"
+          class="text-input"
+          placeholder="Phone number"
+          autocomplete="tel-national"
+          inputmode="numeric"
+        />
+      </div>
+
+      <!-- EMAIL INPUT (Hidden by default) -->
+      <div id="emailFieldWrap" class="input-group hidden">
+        <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
+          <path d="M3 7l9 6 9-6"></path>
+        </svg>
+        <input
+          type="email"
+          id="emailInput"
+          class="text-input"
+          placeholder="Email address"
+          autocomplete="email"
+          inputmode="email"
+        />
+      </div>
+
+      <!-- SHARED PASSWORD INPUT (Preserved across tab switches) -->
+      <div class="input-group">
+        <svg class="field-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M17 10h-1V7a4 4 0 00-8 0v3H7a2 2 0 00-2 2v7a2 2 0 002 2h10a2 2 0 002-2v-7a2 2 0 00-2-2zm-7-3a2 2 0 114 0v3h-4V7z"/>
+        </svg>
+        <input
+          type="password"
+          id="passwordInput"
+          class="text-input"
+          placeholder="Password"
+          autocomplete="current-password"
+        />
+        <button type="button" id="togglePasswordBtn" class="toggle-pw-btn" aria-label="Show password">
+          <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7S2 12 2 12z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
+      </div>
+
+      <div class="forgot-row">
+        <button type="button" id="forgotPasswordBtn" class="text-link">Forgot password?</button>
+      </div>
+
+      <button type="submit" id="loginSubmitBtn" class="primary-btn">
+        <svg id="loginBtnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4"></path>
+          <polyline points="10 17 15 12 10 7"></polyline>
+          <line x1="15" y1="12" x2="3" y2="12"></line>
+        </svg>
+        <span id="loginBtnText">Log in</span>
+      </button>
+    </form>
+
+    <div class="divider">OR</div>
+
+    <div class="signup-row">
+      Don’t have an account?
+      <a href="/signup" id="signupLink" class="text-link">Sign up</a>
+    </div>
+  </main>
+
+  <!-- Forgot Password Recovery Modal -->
+  <div id="recoveryModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="recoveryTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="recoveryTitle" class="modal-title">Reset Password</h2>
+        <button type="button" id="closeRecoveryBtn" class="modal-close" aria-label="Close">&times;</button>
+      </div>
+      <p id="recoverySubtitle" class="modal-desc">
+        Choose the same method you used to register your Nebra account.
+      </p>
+
+      <div class="tab-bar" style="margin-bottom: 16px;">
+        <button type="button" class="tab-btn active" id="recTabPhone" data-rec-method="phone">Phone</button>
+        <button type="button" class="tab-btn" id="recTabEmail" data-rec-method="email">Email</button>
+      </div>
+
+      <div id="recoveryStatus" class="status-banner" role="alert" aria-live="polite"></div>
+
+      <!-- Step 1: Request Verification Code -->
+      <form id="recStep1Form" novalidate>
+        <div class="recovery-step-label">Step 1 of 3 — Enter registered account</div>
+
+        <div id="recPhoneWrap" class="input-group">
+          <label class="country-select-wrap" for="recCountrySelect">
+            <span id="recCountryFlag" class="country-flag" aria-hidden="true">🇺🇬</span>
+            <span id="recCountryCodeLabel" class="country-code-label">+256</span>
+            <svg class="country-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M6 9l6 6 6-6"></path>
+            </svg>
+            <select id="recCountrySelect" class="country-native-select" aria-label="Recovery country code">
+              <option value="+256" data-flag="🇺🇬" selected>Uganda (+256)</option>
+              <option value="+254" data-flag="🇰🇪">Kenya (+254)</option>
+              <option value="+255" data-flag="🇹🇿">Tanzania (+255)</option>
+              <option value="+250" data-flag="🇷🇼">Rwanda (+250)</option>
+              <option value="+234" data-flag="🇳🇬">Nigeria (+234)</option>
+              <option value="+44" data-flag="🇬🇧">United Kingdom (+44)</option>
+              <option value="+1" data-flag="🇺🇸">United States (+1)</option>
+            </select>
+          </label>
+          <input type="tel" id="recPhoneInput" class="text-input" placeholder="Registered phone number" inputmode="numeric" />
+        </div>
+
+        <div id="recEmailWrap" class="input-group hidden">
+          <input type="email" id="recEmailInput" class="text-input" placeholder="Registered email address" inputmode="email" />
+        </div>
+
+        <button type="submit" id="recSendCodeBtn" class="primary-btn">Send verification code</button>
+      </form>
+
+      <!-- Step 2: Verify Code -->
+      <form id="recStep2Form" class="hidden" novalidate>
+        <div class="recovery-step-label">Step 2 of 3 — Enter verification code</div>
+        <div class="input-group">
+          <input type="text" id="recCodeInput" class="text-input" placeholder="Verification code" inputmode="numeric" autocomplete="one-time-code" />
+        </div>
+        <button type="submit" id="recVerifyCodeBtn" class="primary-btn">Verify code</button>
+        <button type="button" id="recBackToStep1Btn" class="modal-secondary-btn">Change phone/email</button>
+      </form>
+
+      <!-- Step 3: Set New Password -->
+      <form id="recStep3Form" class="hidden" novalidate>
+        <div class="recovery-step-label">Step 3 of 3 — Create new password</div>
+        <div class="input-group">
+          <input type="password" id="recNewPwInput" class="text-input" placeholder="New password (min 8 characters)" autocomplete="new-password" />
+        </div>
+        <div class="input-group">
+          <input type="password" id="recConfirmPwInput" class="text-input" placeholder="Confirm new password" autocomplete="new-password" />
+        </div>
+        <button type="submit" id="recSavePwBtn" class="primary-btn">Save new password</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * NEBRA AUTHENTICATION CONFIGURATION
+     * Replace API_BASE_URL with your live Railway Python backend URL when integrating.
+     */
+    const NEBRA_CONFIG = {
+      API_BASE_URL: "https://your-nebra-backend.up.railway.app", // <-- Update this later
+      CHAT_REDIRECT_URL: "/chat",                                // Existing NEBRA main AI chat page
+      SIGNUP_URL: "/signup",                                     // Separate NEBRA sign-up page
+      ENDPOINTS: {
+        LOGIN: "/api/auth/login",
+        REQUEST_RESET: "/api/auth/password-reset/request",
+        VERIFY_RESET: "/api/auth/password-reset/verify",
+        CONFIRM_RESET: "/api/auth/password-reset/confirm"
+      }
+    };
+
+    // State
+    let activeMethod = "phone";
+    let recoveryMethod = "phone";
+    let recoveryIdentifier = "";
+    let recoveryToken = "";
+
+    // DOM References
+    const tabPhone = document.getElementById("tabPhone");
+    const tabEmail = document.getElementById("tabEmail");
+    const phoneFieldWrap = document.getElementById("phoneFieldWrap");
+    const emailFieldWrap = document.getElementById("emailFieldWrap");
+    const countryCodeSelect = document.getElementById("countryCodeSelect");
+    const countryFlag = document.getElementById("countryFlag");
+    const countryCodeLabel = document.getElementById("countryCodeLabel");
+    const phoneInput = document.getElementById("phoneInput");
+    const emailInput = document.getElementById("emailInput");
+    const passwordInput = document.getElementById("passwordInput");
+    const togglePasswordBtn = document.getElementById("togglePasswordBtn");
+    const eyeIcon = document.getElementById("eyeIcon");
+    const loginForm = document.getElementById("loginForm");
+    const loginSubmitBtn = document.getElementById("loginSubmitBtn");
+    const loginBtnIcon = document.getElementById("loginBtnIcon");
+    const loginBtnText = document.getElementById("loginBtnText");
+    const loginStatus = document.getElementById("loginStatus");
+    const signupLink = document.getElementById("signupLink");
+
+    // Recovery DOM
+    const forgotPasswordBtn = document.getElementById("forgotPasswordBtn");
+    const recoveryModal = document.getElementById("recoveryModal");
+    const closeRecoveryBtn = document.getElementById("closeRecoveryBtn");
+    const recTabPhone = document.getElementById("recTabPhone");
+    const recTabEmail = document.getElementById("recTabEmail");
+    const recPhoneWrap = document.getElementById("recPhoneWrap");
+    const recEmailWrap = document.getElementById("recEmailWrap");
+    const recCountrySelect = document.getElementById("recCountrySelect");
+    const recCountryFlag = document.getElementById("recCountryFlag");
+    const recCountryCodeLabel = document.getElementById("recCountryCodeLabel");
+    const recPhoneInput = document.getElementById("recPhoneInput");
+    const recEmailInput = document.getElementById("recEmailInput");
+    const recCodeInput = document.getElementById("recCodeInput");
+    const recNewPwInput = document.getElementById("recNewPwInput");
+    const recConfirmPwInput = document.getElementById("recConfirmPwInput");
+    const recStep1Form = document.getElementById("recStep1Form");
+    const recStep2Form = document.getElementById("recStep2Form");
+    const recStep3Form = document.getElementById("recStep3Form");
+    const recSendCodeBtn = document.getElementById("recSendCodeBtn");
+    const recVerifyCodeBtn = document.getElementById("recVerifyCodeBtn");
+    const recBackToStep1Btn = document.getElementById("recBackToStep1Btn");
+    const recSavePwBtn = document.getElementById("recSavePwBtn");
+    const recoveryStatus = document.getElementById("recoveryStatus");
+
+    signupLink.href = NEBRA_CONFIG.SIGNUP_URL;
+
+    // Helpers
+    function showBanner(el, type, message) {
+      el.className = "status-banner " + type;
+      el.textContent = message;
+    }
+
+    function clearBanner(el) {
+      el.className = "status-banner";
+      el.textContent = "";
+    }
+
+    function setButtonLoading(btn, isLoading, loadingText, defaultText, iconEl = null) {
+      btn.disabled = isLoading;
+      if (isLoading) {
+        if (iconEl) iconEl.classList.add("hidden");
+        const existingSpinner = btn.querySelector(".spinner");
+        if (!existingSpinner) {
+          const sp = document.createElement("span");
+          sp.className = "spinner";
+          btn.prepend(sp);
+        }
+        const label = btn.querySelector("span:not(.spinner)");
+        if (label) label.textContent = loadingText;
+        else btn.lastChild.textContent = " " + loadingText;
+      } else {
+        const sp = btn.querySelector(".spinner");
+        if (sp) sp.remove();
+        if (iconEl) iconEl.classList.remove("hidden");
+        const label = btn.querySelector("span:not(.spinner)");
+        if (label) label.textContent = defaultText;
+        else btn.textContent = defaultText;
+      }
+    }
+
+    function normalizePhone(dialCode, rawNumber) {
+      const digits = rawNumber.replace(/\D/g, "").replace(/^0+/, "");
+      return digits ? dialCode + digits : "";
+    }
+
+    function isValidEmail(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+    }
+
+    // Switch Login Tabs (Phone / Email) — preserves password value
+    function switchLoginMethod(method) {
+      activeMethod = method;
+      clearBanner(loginStatus);
+
+      if (method === "phone") {
+        tabPhone.classList.add("active");
+        tabPhone.setAttribute("aria-selected", "true");
+        tabEmail.classList.remove("active");
+        tabEmail.setAttribute("aria-selected", "false");
+        phoneFieldWrap.classList.remove("hidden");
+        emailFieldWrap.classList.add("hidden");
+      } else {
+        tabEmail.classList.add("active");
+        tabEmail.setAttribute("aria-selected", "true");
+        tabPhone.classList.remove("active");
+        tabPhone.setAttribute("aria-selected", "false");
+        emailFieldWrap.classList.remove("hidden");
+        phoneFieldWrap.classList.add("hidden");
+      }
+    }
+
+    tabPhone.addEventListener("click", () => switchLoginMethod("phone"));
+    tabEmail.addEventListener("click", () => switchLoginMethod("email"));
+
+    // Country Selector Sync
+    countryCodeSelect.addEventListener("change", (e) => {
+      const opt = e.target.selectedOptions[0];
+      countryCodeLabel.textContent = opt.value;
+      countryFlag.textContent = opt.dataset.flag || "";
+    });
+
+    recCountrySelect.addEventListener("change", (e) => {
+      const opt = e.target.selectedOptions[0];
+      recCountryCodeLabel.textContent = opt.value;
+      recCountryFlag.textContent = opt.dataset.flag || "";
+    });
+
+    // Password Visibility Toggle
+    togglePasswordBtn.addEventListener("click", () => {
+      const isHidden = passwordInput.type === "password";
+      passwordInput.type = isHidden ? "text" : "password";
+      togglePasswordBtn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+      eyeIcon.innerHTML = isHidden
+        ? '<path d="M17.94 17.94A10.94 10.94 0 0112 19c-6.2 0-10-7-10-7a18.4 18.4 0 015.06-5.94M9.9 4.24A10.8 10.8 0 0112 4c6.2 0 10 7 10 7a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>'
+        : '<path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle>';
+    });
+
+    // Login Submission
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearBanner(loginStatus);
+
+      const password = passwordInput.value;
+      let identifier = "";
+
+      if (activeMethod === "phone") {
+        identifier = normalizePhone(countryCodeSelect.value, phoneInput.value);
+        if (!identifier || identifier.length < 9) {
+          showBanner(loginStatus, "error", "Please enter a valid registered phone number.");
+          phoneInput.focus();
+          return;
+        }
+      } else {
+        identifier = emailInput.value.trim().toLowerCase();
+        if (!isValidEmail(identifier)) {
+          showBanner(loginStatus, "error", "Please enter a valid registered email address.");
+          emailInput.focus();
+          return;
+        }
+      }
+
+      if (!password) {
+        showBanner(loginStatus, "error", "Please enter your password.");
+        passwordInput.focus();
+        return;
+      }
+
+      setButtonLoading(loginSubmitBtn, true, "Signing in...", "Log in", loginBtnIcon);
+
+      try {
+        const res = await fetch(NEBRA_CONFIG.API_BASE_URL + NEBRA_CONFIG.ENDPOINTS.LOGIN, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            method: activeMethod,
+            identifier: identifier,
+            password: password
+          })
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          throw new Error(data.message || data.error || "Invalid credentials. Check your login method, account details, and password.");
+        }
+
+        if (data.access_token) {
+          sessionStorage.setItem("nebra_access_token", data.access_token);
+        }
+
+        showBanner(loginStatus, "success", "Signed in! Redirecting to Nebra...");
+        window.location.href = data.redirect_url || NEBRA_CONFIG.CHAT_REDIRECT_URL;
+      } catch (err) {
+        showBanner(loginStatus, "error", err.message || "Unable to reach the authentication server. Please try again.");
+      } finally {
+        setButtonLoading(loginSubmitBtn, false, "Signing in...", "Log in", loginBtnIcon);
+      }
+    });
+
+    // Forgot Password Modal Controls
+    function switchRecoveryMethod(method) {
+      recoveryMethod = method;
+      clearBanner(recoveryStatus);
+      if (method === "phone") {
+        recTabPhone.classList.add("active");
+        recTabEmail.classList.remove("active");
+        recPhoneWrap.classList.remove("hidden");
+        recEmailWrap.classList.add("hidden");
+      } else {
+        recTabEmail.classList.add("active");
+        recTabPhone.classList.remove("active");
+        recEmailWrap.classList.remove("hidden");
+        recPhoneWrap.classList.add("hidden");
+      }
+    }
+
+    function resetRecoveryUI() {
+      clearBanner(recoveryStatus);
+      recStep1Form.classList.remove("hidden");
+      recStep2Form.classList.add("hidden");
+      recStep3Form.classList.add("hidden");
+      recCodeInput.value = "";
+      recNewPwInput.value = "";
+      recConfirmPwInput.value = "";
+      recoveryIdentifier = "";
+      recoveryToken = "";
+      switchRecoveryMethod(activeMethod);
+    }
+
+    forgotPasswordBtn.addEventListener("click", () => {
+      resetRecoveryUI();
+      recoveryModal.classList.add("open");
+    });
+
+    closeRecoveryBtn.addEventListener("click", () => recoveryModal.classList.remove("open"));
+    recoveryModal.addEventListener("click", (e) => {
+      if (e.target === recoveryModal) recoveryModal.classList.remove("open");
+    });
+
+    recTabPhone.addEventListener("click", () => switchRecoveryMethod("phone"));
+    recTabEmail.addEventListener("click", () => switchRecoveryMethod("email"));
+
+    recBackToStep1Btn.addEventListener("click", () => {
+      clearBanner(recoveryStatus);
+      recStep2Form.classList.add("hidden");
+      recStep1Form.classList.remove("hidden");
+    });
+
+    // Recovery Step 1: Request Code
+    recStep1Form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearBanner(recoveryStatus);
+
+      if (recoveryMethod === "phone") {
+        recoveryIdentifier = normalizePhone(recCountrySelect.value, recPhoneInput.value);
+        if (!recoveryIdentifier || recoveryIdentifier.length < 9) {
+          showBanner(recoveryStatus, "error", "Enter a valid registered phone number.");
+          return;
+        }
+      } else {
+        recoveryIdentifier = recEmailInput.value.trim().toLowerCase();
+        if (!isValidEmail(recoveryIdentifier)) {
+          showBanner(recoveryStatus, "error", "Enter a valid registered email address.");
+          return;
+        }
+      }
+
+      setButtonLoading(recSendCodeBtn, true, "Sending...", "Send verification code");
+
+      try {
+        const res = await fetch(NEBRA_CONFIG.API_BASE_URL + NEBRA_CONFIG.ENDPOINTS.REQUEST_RESET, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            method: recoveryMethod,
+            identifier: recoveryIdentifier
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.message || data.error || "Could not send verification code. Confirm this account matches your registration method.");
+        }
+        showBanner(
+          recoveryStatus,
+          "success",
+          recoveryMethod === "phone"
+            ? "Verification code sent via SMS."
+            : "Verification code sent to your email."
+        );
+        recStep1Form.classList.add("hidden");
+        recStep2Form.classList.remove("hidden");
+      } catch (err) {
+        showBanner(recoveryStatus, "error", err.message || "Unable to contact authentication server.");
+      } finally {
+        setButtonLoading(recSendCodeBtn, false, "Sending...", "Send verification code");
+      }
+    });
+
+    // Recovery Step 2: Verify Code
+    recStep2Form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearBanner(recoveryStatus);
+
+      const code = recCodeInput.value.trim();
+      if (!code || code.length < 4) {
+        showBanner(recoveryStatus, "error", "Enter the verification code you received.");
+        return;
+      }
+
+      setButtonLoading(recVerifyCodeBtn, true, "Verifying...", "Verify code");
+
+      try {
+        const res = await fetch(NEBRA_CONFIG.API_BASE_URL + NEBRA_CONFIG.ENDPOINTS.VERIFY_RESET, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            method: recoveryMethod,
+            identifier: recoveryIdentifier,
+            code: code
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.message || data.error || "Invalid or expired verification code.");
+        }
+        recoveryToken = data.reset_token || "";
+        showBanner(recoveryStatus, "success", "Code verified. Create your new password.");
+        recStep2Form.classList.add("hidden");
+        recStep3Form.classList.remove("hidden");
+      } catch (err) {
+        showBanner(recoveryStatus, "error", err.message || "Verification failed. Please try again.");
+      } finally {
+        setButtonLoading(recVerifyCodeBtn, false, "Verifying...", "Verify code");
+      }
+    });
+
+    // Recovery Step 3: Save New Password
+    recStep3Form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearBanner(recoveryStatus);
+
+      const newPassword = recNewPwInput.value;
+      const confirmPassword = recConfirmPwInput.value;
+
+      if (newPassword.length < 8) {
+        showBanner(recoveryStatus, "error", "New password must be at least 8 characters.");
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        showBanner(recoveryStatus, "error", "Passwords do not match.");
+        return;
+      }
+
+      setButtonLoading(recSavePwBtn, true, "Saving...", "Save new password");
+
+      try {
+        const res = await fetch(NEBRA_CONFIG.API_BASE_URL + NEBRA_CONFIG.ENDPOINTS.CONFIRM_RESET, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            method: recoveryMethod,
+            identifier: recoveryIdentifier,
+            reset_token: recoveryToken,
+            new_password: newPassword
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.message || data.error || "Could not update password.");
+        }
+        showBanner(recoveryStatus, "success", "Password updated! You can now log in with your new password.");
+        setTimeout(() => {
+          recoveryModal.classList.remove("open");
+          switchLoginMethod(recoveryMethod);
+        }, 1600);
+      } catch (err) {
+        showBanner(recoveryStatus, "error", err.message || "Failed to save new password.");
+      } finally {
+        setButtonLoading(recSavePwBtn, false, "Saving...", "Save new password");
+      }
+    });
+  </script>
+</body>
+</html>
+
