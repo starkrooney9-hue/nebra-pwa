@@ -9,6 +9,26 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+<aside id="nebra-drawer" class="nebra-drawer" aria-hidden="true">
+  <div class="nebra-drawer-header"><span class="nebra-brand-mark" aria-hidden="true">N</span><span class="nebra-brand-name">Nebra</span></div>
+  <nav class="nebra-nav-list" aria-label="Nebra navigation">
+    <div class="nebra-nav-row nebra-nav-row--active">
+      <button type="button" class="nebra-nav-item" data-nebra-nav="images"><span class="nebra-nav-icon">🖼</span><span>Images</span></button>
+      <button type="button" class="nebra-new-pill" data-nebra-action="new-image">+ New</button>
+    </div>
+    <button type="button" class="nebra-nav-item" data-nebra-nav="library"><span class="nebra-nav-icon">▤</span><span>Library</span></button>
+    <button type="button" class="nebra-nav-item" data-nebra-nav="customize"><span class="nebra-nav-icon">⚙</span><span>Customize</span></button>
+    <button type="button" class="nebra-nav-item" data-nebra-nav="projects"><span class="nebra-nav-icon">📁</span><span>Projects</span></button>
+    <button type="button" class="nebra-nav-item" data-nebra-nav="remote"><span class="nebra-nav-icon">🖥</span><span>Remote</span></button>
+    <button type="button" class="nebra-nav-item" data-nebra-nav="explore"><span class="nebra-nav-icon">⊞</span><span>Explore</span></button>
+  </nav>
+  <div class="nebra-drawer-divider"></div>
+  <div class="nebra-drawer-section-title">Chats</div>
+  <div id="nebra-drawer-chats" class="nebra-drawer-chats"></div>
+  <div class="nebra-drawer-footer"><button type="button" class="nebra-chat-cta" data-nebra-nav="chat">✎ Chat</button></div>
+</aside>
+<div id="nebra-drawer-backdrop" class="nebra-drawer-backdrop" hidden></div>
+
   <div class="app-shell">
     <!-- Top Navbar -->
     <header class="top-navbar">

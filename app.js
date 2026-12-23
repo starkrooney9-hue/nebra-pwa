@@ -90,3 +90,22 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
 }
+
+
+(function(){
+  const drawer = document.getElementById("nebra-drawer");
+  const backdrop = document.getElementById("nebra-drawer-backdrop");
+  if (!drawer || !backdrop) return;
+  const setOpen = (o) => { drawer.classList.toggle("is-open", o); drawer.setAttribute("aria-hidden", String(!o)); backdrop.hidden = !o; };
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest('[aria-label*="menu" i], [data-menu-toggle], .menu-btn, .hamburger, #menu-btn');
+    if (t && !drawer.contains(t)) { e.preventDefault(); setOpen(!drawer.classList.contains("is-open")); return; }
+    if (e.target === backdrop) { setOpen(false); return; }
+    const nav = e.target.closest("[data-nebra-nav]");
+    if (nav) {
+      const panel = document.getElementById("nebra-images-view") || document.querySelector("[data-nebra-images-panel]");
+      if (panel) panel.classList.toggle("is-active", nav.getAttribute("data-nebra-nav") === "images");
+      setOpen(false);
+    }
+  });
+})();
