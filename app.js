@@ -950,3 +950,73 @@ if ("serviceWorker" in navigator) {
   }
   setTimeout(bindLogin, 300);
 })();
+
+/* NEBRA_OVERFLOW_MENU_V1 */
+(function () {
+  const menu = document.getElementById("nebra-overflow-menu");
+  const btn = document.getElementById("options-btn");
+  if (!menu || !btn) return;
+
+  function closeMenu() {
+    menu.classList.remove("is-open");
+    menu.setAttribute("aria-hidden", "true");
+    btn.setAttribute("aria-expanded", "false");
+  }
+
+  btn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const willOpen = !menu.classList.contains("is-open");
+    closeMenu();
+    if (!willOpen) return;
+    const r = btn.getBoundingClientRect();
+    menu.style.top = Math.round(r.bottom + 8) + "px";
+    menu.style.right = Math.max(12, Math.round(window.innerWidth - r.right)) + "px";
+    menu.classList.add("is-open");
+    menu.setAttribute("aria-hidden", "false");
+    btn.setAttribute("aria-expanded", "true");
+  });
+
+  menu.addEventListener("click", (e) => {
+    const item = e.target.closest ? e.target.closest("[data-nebra-action]") : null;
+    if (!item) return;
+    const action = item.getAttribute("data-nebra-action");
+    closeMenu();
+    if (action === "share") {
+      const url = window.location.href;
+      if (navigator.share) navigator.share({ title: "Nebra conversation", url }).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
+    } else if (action === "pin") {
+      const next = localStorage.getItem("nebra_chat_pinned") === "1" ? "0" : "1";
+      localStorage.setItem("nebra_chat_pinned", next);
+    } else if (action === "rename") {
+      const cur = localStorage.getItem("nebra_chat_title") || "Nebra";
+      const val = window.prompt("Rename conversation", cur);
+      if (val && val.trim()) localStorage.setItem("nebra_chat_title", val.trim());
+    } else if (action === "help") {
+      window.alert("Use the drawer for chats, and the top-right menu to share, pin, rename, send feedback, or delete.");
+    } else if (action === "feedback") {
+      const note = window.prompt("Send feedback about Nebra");
+      if (note && note.trim()) {
+        const list = JSON.parse(localStorage.getItem("nebra_feedback") || "[]");
+        list.push({ note: note.trim(), at: new Date().toISOString() });
+        localStorage.setItem("nebra_feedback", JSON.stringify(list));
+      }
+    } else if (action === "delete") {
+      if (window.confirm("Clear current conversation messages?")) {
+        const box = document.getElementById("messages-container");
+        if (box) box.innerHTML = "";
+      }
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!menu.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
+      closeMenu();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeMenu();
+  });
+})();
