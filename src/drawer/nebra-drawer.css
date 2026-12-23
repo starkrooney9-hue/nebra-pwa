@@ -1,0 +1,275 @@
+:root {
+  --bg-void: #050507;
+  --bg-drawer: #0c0d10;
+  --bg-card: #16171d;
+  --bg-card-hover: #1f2129;
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --text-primary: #f5f6f8;
+  --text-muted: #9ca0ab;
+  --accent-purple: #7c3aed;
+  --accent-blue: #3b82f6;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+}
+
+.nebra-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  z-index: 40;
+}
+.nebra-drawer-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.nebra-drawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: min(86vw, 340px);
+  background: var(--bg-drawer);
+  border-right: 1px solid var(--border-subtle);
+  transform: translateX(-100%);
+  transition: transform 0.24s ease;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, sans-serif;
+}
+.nebra-drawer.open {
+  transform: translateX(0);
+}
+
+.nebra-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.nebra-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+.nebra-brand-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent-purple);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+}
+
+.nebra-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.nebra-nav-row {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.98rem;
+  cursor: pointer;
+  text-align: left;
+}
+.nebra-nav-row:hover,
+.nebra-nav-row[aria-current="page"] {
+  background: var(--bg-card);
+}
+.nebra-nav-row .spacer {
+  flex: 1;
+}
+.nebra-pill-btn {
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nebra-pill-purple {
+  background: var(--accent-purple);
+  color: #fff;
+}
+.nebra-pill-white {
+  background: #fff;
+  color: #050507;
+}
+.nebra-pill-outline {
+  background: transparent;
+  color: #fff;
+  border: 1px solid var(--border-subtle);
+}
+
+.nebra-divider {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: 14px 0;
+}
+
+.nebra-view-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-void);
+  color: var(--text-primary);
+  z-index: 60;
+  display: none;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 16px 16px 96px;
+}
+.nebra-view-overlay.open {
+  display: flex;
+}
+
+.nebra-topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.nebra-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  display: grid;
+  place-items: center;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.nebra-topbar-title {
+  flex: 1;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.15rem;
+  margin-right: 44px;
+}
+.nebra-topbar.has-right .nebra-topbar-title {
+  margin-right: 0;
+}
+
+.nebra-card-group {
+  background: var(--bg-card);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.nebra-setting-row {
+  width: 100%;
+  min-height: 54px;
+  padding: 14px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.nebra-setting-row:last-child {
+  border-bottom: 0;
+}
+.nebra-setting-value {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.nebra-setting-value.setup {
+  color: var(--accent-blue);
+  font-weight: 600;
+}
+
+.nebra-template-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.nebra-template-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 14px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+.nebra-template-card:hover {
+  background: var(--bg-card-hover);
+}
+
+.nebra-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.nebra-tab {
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 8px 14px;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.nebra-tab.active {
+  background: var(--bg-card);
+  font-weight: 600;
+}
+
+.nebra-empty-state {
+  margin: auto 0;
+  text-align: center;
+  padding: 32px 12px;
+}
+.nebra-search-bar {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  padding: 12px 16px;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+}
+
+.nebra-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  background: #232631;
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  font-size: 0.88rem;
+  z-index: 90;
+  display: none;
+}
+.nebra-toast.show {
+  display: block;
+}
