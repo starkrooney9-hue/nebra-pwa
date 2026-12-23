@@ -46,26 +46,50 @@ async function handleSend() {
 
   try {
     let streamed = false;
-            await nebra.streamMessage({
+    let finalText = "";
+    if (window.nebra && typeof window.nebra.streamMessage === "function") {
+      try {
+        await window.nebra.streamMessage({
           content: text,
           conversationId: activeConversationId,
-
-      onToken: (_chunk, fullText) => {
-        if (!streamed) {
-          aiDiv.textContent = "";
-          streamed = true;
-        }
-        aiDiv.textContent = fullText;
-        chatArea.scrollTop = chatArea.scrollHeight;
-      },
-    });
-
-    if (!response.ok) throw new Error("Backend offline");
-    const data = await response.json();
-    appendMessage(data.reply, "ai");
+          onToken: (_chunk, fullText) => {
+            if (!streamed) {
+              aiDiv.textContent = "";
+              streamed = true;
+            }
+            finalText = fullText || "";
+            aiDiv.textContent = finalText;
+            chatArea.scrollTop = chatArea.scrollHeight;
+          },
+        });
+      } catch (_streamErr) {
+        streamed = false;
+      }
+    }
+    if (!streamed) {
+      const data = await (typeof window.nebraSendChat === "function"
+        ? window.nebraSendChat(text, activeConversationId)
+        : (async () => {
+            const headers = { "Content-Type": "application/json" };
+            const tok = localStorage.getItem("nebra_access_token") || localStorage.getItem("access_token") || "";
+            if (tok) headers["Authorization"] = "Bearer " + tok;
+            const res = await fetch(API_BASE_URL + "/chat", {
+              method: "POST",
+              headers,
+              body: JSON.stringify(activeConversationId ? { content: text, conversation_id: activeConversationId } : { content: text }),
+            });
+            const j = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(j.detail || j.message || ("HTTP " + res.status));
+            return j;
+          })());
+      finalText = data.reply ?? data.response ?? data.content ?? data.message ?? "No response text returned.";
+      if (data.conversation_id) activeConversationId = data.conversation_id;
+      aiDiv.textContent = finalText;
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }
   } catch (err) {
-  appendMessage(`Error: ${err.message}`, "ai");
-}
+    aiDiv.textContent = `Error: ${err.message}`;
+  }
 
 }
 
