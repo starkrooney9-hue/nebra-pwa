@@ -1359,7 +1359,7 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
       return;
     }
     msgEl.textContent = "Phone verified! Redirecting to NEBRA...";
-    setTimeout(() => { window.location.href = "index.html"; }, 700);
+    // Redirect handled strictly by verified auth session below
   };
 
   resendBtn.onclick = () => {
@@ -1610,6 +1610,118 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
   });
   syncCreateButtonState();
   wireOtpStrictVerify();
+})();
+</script>
+
+
+<script id="nebra-auth-bridge">
+(function () {
+  const AUTH_KEY = "nebra_auth_v1";
+  const PENDING_KEY = "nebra_pending_otp_v1";
+
+  function getApiBase() {
+    const cfg = window.NEBRA_CONFIG || {};
+    return (cfg.AUTH_API_URL || cfg.API_BASE_URL || "").replace(/\/+$/, "");
+  }
+
+  function getPhoneText() {
+    const el = document.getElementById("nebra-otp-phone");
+    return (el && el.textContent || "").trim();
+  }
+
+  // Called when opening the OTP modal: request real SMS via backend if configured
+  const origOpen = window.__openNebraOtpModal;
+  window.__openNebraOtpModal = function (rawPhone) {
+    if (typeof origOpen === "function") origOpen(rawPhone);
+    const msgEl = document.getElementById("nebra-otp-msg");
+    const apiBase = getApiBase();
+    sessionStorage.setItem(PENDING_KEY, JSON.stringify({ phone: rawPhone || "", ts: Date.now() }));
+
+    if (!apiBase) {
+      if (msgEl) {
+        msgEl.textContent = "SMS OTP locked: Africa's Talking backend is not configured yet.";
+      }
+      return;
+    }
+
+    fetch(apiBase + "/api/auth/otp/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ phone: rawPhone })
+    })
+      .then(async (r) => {
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.error || "Could not send SMS code.");
+        if (msgEl) msgEl.textContent = "6-digit SMS code sent via Africa's Talking.";
+      })
+      .catch((err) => {
+        if (msgEl) msgEl.textContent = err.message || "Failed to send SMS code.";
+      });
+  };
+
+  // Override Verify button to require backend OTP verification (no fake 6-digit pass)
+  const verifyBtn = document.getElementById("nebra-otp-verify");
+  const msgEl = document.getElementById("nebra-otp-msg");
+  if (verifyBtn && !verifyBtn.dataset.bridgeWired) {
+    verifyBtn.dataset.bridgeWired = "1";
+    verifyBtn.addEventListener("click", async function (e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      const boxes = Array.from(document.querySelectorAll("#nebra-otp-modal input.n-box, #nebra-otp-modal .nebra-otp-box"));
+      const code = boxes.map((b) => (b.value || "").replace(/\D/g, "")).join("");
+      if (code.length < 6) {
+        if (msgEl) msgEl.textContent = "Enter all 6 digits from your SMS.";
+        return;
+      }
+
+      const apiBase = getApiBase();
+      const cfg = window.NEBRA_CONFIG || {};
+      const phone = getPhoneText();
+
+      if (!apiBase) {
+        if (cfg.ALLOW_DEV_OTP === true && cfg.DEV_OTP_CODE && code === String(cfg.DEV_OTP_CODE)) {
+          localStorage.setItem(AUTH_KEY, JSON.stringify({ signedIn: true, phone, verifiedAt: Date.now(), mode: "dev" }));
+          sessionStorage.removeItem(PENDING_KEY);
+          window.location.replace("index.html");
+          return;
+        }
+        if (msgEl) {
+          msgEl.textContent = "Verification locked until Africa's Talking backend is connected.";
+        }
+        return;
+      }
+
+      verifyBtn.disabled = true;
+      try {
+        const res = await fetch(apiBase + "/api/auth/otp/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ phone, code })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.verified) {
+          throw new Error(data.error || "Invalid or expired 6-digit code.");
+        }
+        localStorage.setItem(AUTH_KEY, JSON.stringify({
+          signedIn: true,
+          phone,
+          name: data.name || phone || "Nebra User",
+          token: data.token || null,
+          verifiedAt: Date.now()
+        }));
+        sessionStorage.removeItem(PENDING_KEY);
+        if (msgEl) msgEl.textContent = "Phone verified. Opening NEBRA...";
+        window.location.replace("index.html");
+      } catch (err) {
+        if (msgEl) msgEl.textContent = err.message || "Verification failed.";
+      } finally {
+        verifyBtn.disabled = false;
+      }
+    }, true);
+  }
 })();
 </script>
 
