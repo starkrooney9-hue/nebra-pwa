@@ -8,6 +8,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="./src/drawer/nebra-drawer.css" />
+  <link rel="stylesheet" href="./src/drawer/nebra-account.css" />
 </head>
 <body>
 <aside id="nebra-drawer" class="nebra-drawer" aria-hidden="true">
@@ -173,6 +174,8 @@ if (!__nebraToken) {
   <div id="nebra-shell"></div>
 <script type="module">
   import { initNebraDrawer } from "./src/drawer/nebra-drawer.js";
+  import { initNebraAccount } from "./src/drawer/nebra-account.js";
+  initNebraAccount();
   const nebraDrawer = initNebraDrawer({ mountSelector: "#nebra-shell" });
   window.nebraDrawer = nebraDrawer;
   document.querySelectorAll("[data-open-drawer], .menu-btn, [aria-label*=\"menu\" i]").forEach((btn) => {
