@@ -7,6 +7,7 @@
   <title>NEBRA</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="./src/drawer/nebra-drawer.css" />
 </head>
 <body>
 <aside id="nebra-drawer" class="nebra-drawer" aria-hidden="true">
@@ -169,6 +170,15 @@ if (!__nebraToken) {
   <button type="button" class="nebra-overflow-item is-danger" data-nebra-action="delete">Delete</button>
 </div>
 
+  <div id="nebra-shell"></div>
+<script type="module">
+  import { initNebraDrawer } from "./src/drawer/nebra-drawer.js";
+  const nebraDrawer = initNebraDrawer({ mountSelector: "#nebra-shell" });
+  window.nebraDrawer = nebraDrawer;
+  document.querySelectorAll("[data-open-drawer], .menu-btn, [aria-label*=\"menu\" i]").forEach((btn) => {
+    btn.addEventListener("click", () => nebraDrawer?.openDrawer());
+  });
+</script>
 </body>
 </html>
 
