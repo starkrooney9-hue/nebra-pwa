@@ -130,7 +130,7 @@
   inset: 0;
   background: var(--bg-void);
   color: var(--text-primary);
-  z-index: 60;
+  z-index: 9999;
   display: none;
   flex-direction: column;
   overflow-y: auto;

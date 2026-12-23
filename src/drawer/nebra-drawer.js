@@ -396,5 +396,34 @@ export function initNebraDrawer({ mountSelector = "#nebra-shell" } = {}) {
     }
   });
 
-  return { openDrawer, closeDrawer };
+  const openRoute = (route) => {
+    const legacyDrawer = document.getElementById("nebra-drawer");
+    const legacyBackdrop = document.getElementById("nebra-drawer-backdrop");
+    if (legacyDrawer) {
+      legacyDrawer.classList.remove("is-open");
+      legacyDrawer.setAttribute("aria-hidden", "true");
+    }
+    if (legacyBackdrop) {
+      legacyBackdrop.classList.remove("is-open");
+      legacyBackdrop.hidden = true;
+    }
+    closeDrawer();
+    activeRoute = route;
+    renderView();
+  };
+
+  document.addEventListener("click", (e) => {
+    if (root.contains(e.target)) return;
+    const navBtn = e.target.closest("[data-nebra-nav]");
+    if (!navBtn) return;
+    const route = (navBtn.dataset.nebraNav || "").trim().toLowerCase();
+    const allowed = ["images", "library", "customize", "projects", "remote", "explore"];
+    if (!allowed.includes(route)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    openRoute(route);
+  }, true);
+
+  return { openDrawer, closeDrawer, openRoute };
 }
