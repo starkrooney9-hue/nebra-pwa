@@ -1725,6 +1725,92 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
 })();
 </script>
 
+
+<script id="nebra-email-lock">
+(function () {
+  if (window.__nebraEmailLockInstalled) return;
+  window.__nebraEmailLockInstalled = true;
+
+  let backendVerified = false;
+
+  // Block any setTimeout/setInterval that tries to navigate to index.html before verification
+  const origSetTimeout = window.setTimeout.bind(window);
+  window.setTimeout = function (fn, delay, ...args) {
+    if (typeof fn === "function") {
+      const src = fn.toString();
+      if (!backendVerified && /index\.html/i.test(src)) {
+        return 0;
+      }
+    }
+    return origSetTimeout(fn, delay, ...args);
+  };
+
+  function getEmailContact() {
+    const emailEl = document.querySelector('input[type="email"], input[name*="email" i], #email');
+    return emailEl ? (emailEl.value || "").trim() : "";
+  }
+
+  function isEmailTabActive() {
+    const emailEl = document.querySelector('input[type="email"], input[name*="email" i], #email');
+    return !!(emailEl && emailEl.offsetParent !== null);
+  }
+
+  // Intercept Email Create account clicks/submits so it opens the modal and waits (no auto-flip)
+  document.addEventListener("click", function (e) {
+    const btn = e.target.closest("button, [role='button'], input[type='submit']");
+    if (!btn || btn.closest("#nebra-otp-modal")) return;
+    const txt = (btn.textContent || btn.value || "").trim().toLowerCase();
+    if (!txt.includes("create account") || !isEmailTabActive()) return;
+
+    const terms = document.getElementById("nebra-terms-checkbox") || document.querySelector('input[type="checkbox"]');
+    if (terms && !terms.checked) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    backendVerified = false;
+
+    const targetLabel = getEmailContact() || "your email";
+    if (typeof window.__openNebraOtpModal === "function") {
+      window.__openNebraOtpModal(targetLabel);
+    }
+    const msgEl = document.getElementById("nebra-otp-msg");
+    if (msgEl) {
+      msgEl.textContent = "Waiting for verification — no automatic redirect until backend confirms.";
+    }
+  }, true);
+
+  document.addEventListener("submit", function (e) {
+    const form = e.target;
+    if (!form || form.closest("#nebra-otp-modal") || !isEmailTabActive()) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    backendVerified = false;
+    if (typeof window.__openNebraOtpModal === "function") {
+      window.__openNebraOtpModal(getEmailContact() || "your email");
+    }
+  }, true);
+
+  // Allow index.html navigation only after nebra-auth-bridge sets a verified session
+  const origReplace = window.location.replace.bind(window.location);
+  const origAssign = window.location.assign.bind(window.location);
+  function canEnterApp(url) {
+    if (typeof url !== "string" || !/index\.html/i.test(url)) return true;
+    try {
+      const auth = JSON.parse(localStorage.getItem("nebra_auth_v1") || "null");
+      if (auth && auth.signedIn === true && auth.verifiedAt) {
+        backendVerified = true;
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+  try {
+    window.location.replace = function (url) { if (canEnterApp(url)) origReplace(url); };
+    window.location.assign = function (url) { if (canEnterApp(url)) origAssign(url); };
+  } catch (_) {}
+})();
+</script>
+
 </body>
 </html>
 
