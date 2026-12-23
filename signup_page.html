@@ -1077,48 +1077,34 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
     }
   };
 
-  function openDoc(key) {
-    const doc = docs[key] || docs.terms;
-    if (titleEl) titleEl.textContent = doc.title;
-    if (bodyEl) bodyEl.innerHTML = doc.body;
-    if (modal) {
+  const LEGAL_API = "https://nebra-pwa-backend-production.up.railway.app/api/legal";
+
+async function openDoc(key) {
+      const docKey = key === "privacy" ? "privacy" : "terms";
+      const fallback = docs[docKey] || docs.terms;
+      titleEl.textContent = fallback.title;
+      bodyEl.innerHTML = "<p>Loading...</p>";
       modal.classList.add("is-open");
       modal.setAttribute("aria-hidden", "false");
-    }
-  }
+      modal.scrollTop = 0;
+      if (bodyEl.parentElement) bodyEl.parentElement.scrollTop = 0;
 
-  function closeDoc() {
-    if (!modal) return;
-    modal.classList.remove("is-open");
-    modal.setAttribute("aria-hidden", "true");
-  }
-
-  document.addEventListener("click", (e) => {
-    const trigger = e.target.closest("[data-legal-doc]");
-    if (trigger) {
-      e.preventDefault();
-      openDoc(trigger.getAttribute("data-legal-doc"));
-      return;
+      try {
+        const res = await fetch(`${LEGAL_API}/${docKey}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        titleEl.textContent = data.title || fallback.title;
+        bodyEl.innerHTML = data.body || fallback.body;
+      } catch (_) {
+        titleEl.textContent = fallback.title;
+        bodyEl.innerHTML = fallback.body;
+      }
     }
-    if (e.target === closeBtn || e.target === modal) {
-      closeDoc();
-    }
-  });
 
-  checkbox.addEventListener("change", () => {
-    if (checkbox.checked && errorEl) errorEl.classList.remove("is-visible");
-  });
-
-  form.addEventListener("submit", (e) => {
-    if (!checkbox.checked) {
-      e.preventDefault();
-      e.stopPropagation();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      if (errorEl) errorEl.classList.add("is-visible");
-      checkbox.focus();
-    }
-  }, true);
-})();
+    function closeDoc() {
+      modal.classList.remove("is-open");
+      modal.setAttribute("aria-hidden", "true");
+    })();
 </script>
 </body>
 </html>
