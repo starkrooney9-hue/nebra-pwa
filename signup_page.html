@@ -531,6 +531,34 @@
 .nebra-legal-foot { padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.1); background: #0b0f0d; }
 .nebra-legal-agree { width: 100%; padding: 12px 16px; border: 0; border-radius: 12px; background: #0f5132; color: #ecfdf5; font-size: 15px; font-weight: 600; cursor: pointer; }
 </style>
+
+<style id="nebra-smart-style">
+  .nebra-field-hint {
+    margin: 6px 4px 12px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.68);
+    transition: color 0.18s ease;
+  }
+  .nebra-field-hint.is-ok { color: #c084fc; }
+  .nebra-field-hint.is-err { color: #fda4af; }
+  .nebra-cta-locked,
+  button[data-nebra-locked="true"] {
+    opacity: 0.36 !important;
+    filter: grayscale(0.65) saturate(0.35) !important;
+    box-shadow: none !important;
+    transform: scale(0.99);
+    transition: opacity 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  }
+  .nebra-cta-ready,
+  button[data-nebra-locked="false"] {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: scale(1);
+    transition: opacity 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  }
+</style>
+
 </head>
 <body>
   <!-- Ambient Neon Glows -->
@@ -1808,6 +1836,211 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
     window.location.replace = function (url) { if (canEnterApp(url)) origReplace(url); };
     window.location.assign = function (url) { if (canEnterApp(url)) origAssign(url); };
   } catch (_) {}
+})();
+</script>
+
+
+<script id="nebra-smart-validation">
+(function () {
+  if (window.__nebraSmartValidationInstalled) return;
+  window.__nebraSmartValidationInstalled = true;
+
+  const COUNTRY_RULES = {
+    "+256": { name: "Uganda", min: 9, max: 9, startRe: /^[7]/, hint: "Enter 9 digits starting with 7 (e.g. 778037633; +256 replaces 0)." },
+    "+254": { name: "Kenya", min: 9, max: 9, startRe: /^[17]/, hint: "Enter 9 digits starting with 7 or 1 (e.g. 712345678)." },
+    "+255": { name: "Tanzania", min: 9, max: 9, startRe: /^[67]/, hint: "Enter 9 digits starting with 6 or 7 (e.g. 712345678)." },
+    "+250": { name: "Rwanda", min: 9, max: 9, startRe: /^[7]/, hint: "Enter 9 digits starting with 7 (e.g. 788123456)." },
+    "+211": { name: "South Sudan", min: 9, max: 9, startRe: /^[9]/, hint: "Enter 9 digits starting with 9 (e.g. 912345678)." },
+    "+243": { name: "DR Congo", min: 9, max: 9, startRe: /^[89]/, hint: "Enter 9 digits starting with 8 or 9." },
+    "+234": { name: "Nigeria", min: 10, max: 10, startRe: /^[789]/, hint: "Enter 10 digits starting with 7, 8, or 9." },
+    "+27":  { name: "South Africa", min: 9, max: 9, startRe: /^[678]/, hint: "Enter 9 digits starting with 6, 7, or 8." },
+    "+44":  { name: "United Kingdom", min: 10, max: 10, startRe: /^[17]/, hint: "Enter 10 digits without leading 0." },
+    "+1":   { name: "United States", min: 10, max: 10, startRe: /^[2-9]/, hint: "Enter 10 digits (area code + number)." }
+  };
+
+  function getCountryCode() {
+    const pickerText = document.body.innerText || "";
+    const selectEl = document.querySelector('select[name*="country" i], #countryCode, select');
+    if (selectEl && selectEl.value) {
+      const m = selectEl.value.match(/\+\d+/);
+      if (m) return m[0];
+    }
+    const codeNode = Array.from(document.querySelectorAll("button, span, div")).find((el) => {
+      if (el.closest("#nebra-otp-modal")) return false;
+      const t = (el.textContent || "").trim();
+      return /^\+\d{1,3}$/.test(t) && el.offsetParent !== null;
+    });
+    return codeNode ? codeNode.textContent.trim() : "+256";
+  }
+
+  function getRule(code) {
+    return COUNTRY_RULES[code] || { name: code, min: 7, max: 12, startRe: /^[1-9]/, hint: "Enter a valid mobile number without leading 0." };
+  }
+
+  function findPhoneInput() {
+    return document.querySelector('input[type="tel"], input[name*="phone" i], #phone, #phoneNumber');
+  }
+
+  function findEmailInput() {
+    return document.querySelector('input[type="email"], input[name*="email" i], #email');
+  }
+
+  function isEmailTabActive() {
+    const emailEl = findEmailInput();
+    return !!(emailEl && emailEl.offsetParent !== null);
+  }
+
+  function findPasswordInputs() {
+    const inputs = Array.from(document.querySelectorAll("input")).filter((el) => {
+      if (el.closest("#nebra-otp-modal")) return false;
+      const type = (el.type || "text").toLowerCase();
+      if (["checkbox", "radio", "submit", "button", "hidden", "tel", "email"].includes(type)) return false;
+      const meta = ((el.id || "") + " " + (el.name || "") + " " + (el.placeholder || "") + " " + (el.getAttribute("aria-label") || "")).toLowerCase();
+      return type === "password" || meta.includes("password") || meta.includes("confirm");
+    });
+    return { pass: inputs[0] || null, confirm: inputs[1] || null };
+  }
+
+  function findTermsCheckbox() {
+    return document.getElementById("nebra-terms-checkbox") ||
+      Array.from(document.querySelectorAll('input[type="checkbox"]')).find((cb) => !cb.closest("#nebra-otp-modal")) || null;
+  }
+
+  function findCreateButton() {
+    return Array.from(document.querySelectorAll("button, [role='button'], input[type='submit']")).find((el) => {
+      if (el.closest("#nebra-otp-modal")) return false;
+      return ((el.textContent || el.value || "").trim().toLowerCase()).includes("create account");
+    }) || null;
+  }
+
+  function ensureHintAfter(anchor, id) {
+    if (!anchor) return null;
+    let el = document.getElementById(id);
+    if (!el) {
+      el = document.createElement("div");
+      el.id = id;
+      el.className = "nebra-field-hint";
+      const container = anchor.closest(".input-group, .field, .form-group, label") || anchor.parentElement || anchor;
+      container.insertAdjacentElement("afterend", el);
+    }
+    return el;
+  }
+
+  function setHint(el, text, state) {
+    if (!el) return;
+    el.textContent = text;
+    el.classList.remove("is-ok", "is-err");
+    if (state) el.classList.add(state);
+  }
+
+  function validateAll(enforceInputTrim) {
+    const code = getCountryCode();
+    const rule = getRule(code);
+    const phoneEl = findPhoneInput();
+    const emailEl = findEmailInput();
+    const { pass, confirm } = findPasswordInputs();
+    const terms = findTermsCheckbox();
+    const btn = findCreateButton();
+
+    const phoneHint = ensureHintAfter(phoneEl, "nebra-phone-hint");
+    const passHint = ensureHintAfter(confirm || pass, "nebra-pass-hint");
+
+    let contactOk = false;
+    let formattedPhone = "";
+
+    if (isEmailTabActive()) {
+      const em = emailEl ? (emailEl.value || "").trim() : "";
+      contactOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em);
+      formattedPhone = em;
+      setHint(phoneHint, contactOk ? "Email format looks good." : "Enter a valid email address.", contactOk ? "is-ok" : "");
+    } else if (phoneEl) {
+      let digits = (phoneEl.value || "").replace(/\D/g, "");
+      if (enforceInputTrim && digits.length > rule.max) {
+        digits = digits.slice(0, rule.max);
+      }
+      if (enforceInputTrim && phoneEl.value !== digits) {
+        phoneEl.value = digits;
+      }
+      phoneEl.maxLength = rule.max;
+      phoneEl.placeholder = code === "+256" ? "7XX XXX XXX" : "Phone number";
+      formattedPhone = (code + " " + digits).trim();
+
+      if (!digits.length) {
+        setHint(phoneHint, rule.hint, "");
+      } else if (!rule.startRe.test(digits)) {
+        setHint(phoneHint, `${rule.name} (${code}) numbers must start with ${code === "+256" ? "7" : "a valid SMS prefix"}, not 0.`, "is-err");
+      } else if (digits.length < rule.min) {
+        setHint(phoneHint, `${digits.length}/${rule.min} digits — ${rule.min - digits.length} more needed for ${rule.name}.`, "is-err");
+      } else if (digits.length > rule.max) {
+        setHint(phoneHint, `Too many digits — maximum is ${rule.max} for ${rule.name}.`, "is-err");
+      } else {
+        contactOk = true;
+        setHint(phoneHint, `Valid ${rule.name} SMS number (${formattedPhone}).`, "is-ok");
+      }
+    }
+
+    let passOk = false;
+    if (pass) {
+      if (enforceInputTrim && pass.value.length > 8) pass.value = pass.value.slice(0, 8);
+      if (confirm && enforceInputTrim && confirm.value.length > 8) confirm.value = confirm.value.slice(0, 8);
+      pass.maxLength = 8;
+      if (confirm) confirm.maxLength = 8;
+
+      const pVal = pass.value || "";
+      const cVal = confirm ? (confirm.value || "") : pVal;
+
+      if (!pVal.length) {
+        setHint(passHint, "Password must be 4–8 characters (letters, numbers, or symbols) and confirmed.", "");
+      } else if (pVal.length < 4) {
+        setHint(passHint, `Too short (${pVal.length}/4 min) — add at least ${4 - pVal.length} more character(s).`, "is-err");
+      } else if (pVal.length > 8) {
+        setHint(passHint, "Maximum is 8 characters.", "is-err");
+      } else if (confirm && cVal !== pVal) {
+        setHint(passHint, "Confirm password does not match yet.", "is-err");
+      } else {
+        passOk = true;
+        setHint(passHint, `Password ready (${pVal.length}/8 chars, confirmed).`, "is-ok");
+      }
+    } else {
+      passOk = true;
+    }
+
+    const termsOk = terms ? !!terms.checked : true;
+    const ready = contactOk && passOk && termsOk;
+
+    if (btn) {
+      btn.disabled = !ready;
+      btn.setAttribute("aria-disabled", String(!ready));
+      btn.setAttribute("data-nebra-locked", String(!ready));
+      btn.classList.toggle("nebra-cta-locked", !ready);
+      btn.classList.toggle("nebra-cta-ready", ready);
+    }
+
+    window.__nebraFormReady = ready;
+    window.__nebraFormattedContact = formattedPhone;
+  }
+
+  document.addEventListener("input", () => validateAll(true), true);
+  document.addEventListener("change", () => validateAll(true), true);
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button, [role='button'], input[type='submit']");
+    if (btn && !btn.closest("#nebra-otp-modal")) {
+      const txt = (btn.textContent || btn.value || "").trim().toLowerCase();
+      if (txt.includes("create account")) {
+        validateAll(true);
+        if (!window.__nebraFormReady) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
+      }
+    }
+    setTimeout(() => validateAll(false), 60);
+  }, true);
+
+  window.addEventListener("DOMContentLoaded", () => validateAll(false));
+  setInterval(() => validateAll(false), 500);
+  validateAll(false);
 })();
 </script>
 
