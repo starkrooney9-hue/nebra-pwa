@@ -420,3 +420,24 @@ body, html {
   background: rgba(255, 255, 255, 0.08);
   outline: none;
 }
+
+/* options-popover-right-v2 */
+.options-popover {
+  top: calc(100% + 6px);
+  left: auto;
+  right: 12px;
+  min-width: 230px;
+  max-width: min(300px, calc(100vw - 24px));
+  padding: 8px;
+  border-radius: 18px;
+  background: #171717;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.options-popover-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 14px;
+  border-radius: 12px;
+  font-size: 16px;
+}
