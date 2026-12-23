@@ -47,14 +47,21 @@
         </svg>
         <span class="brand-name">NEBRA</span>
       </div>
-      <button id="options-btn" class="icon-btn" aria-label="More options">
+      <button id="options-btn" class="icon-btn" aria-label="More options" aria-expanded="false" aria-controls="options-popover">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
           <circle cx="12" cy="5" r="2" />
           <circle cx="12" cy="12" r="2" />
           <circle cx="12" cy="19" r="2" />
         </svg>
       </button>
-    </header>
+    <div id="options-popover" class="options-popover" role="menu" aria-labelledby="options-btn" hidden>
+    <button type="button" class="options-popover-item" role="menuitem" data-nebra-nav="images">Images</button>
+    <button type="button" class="options-popover-item" role="menuitem" data-nebra-nav="library">Library</button>
+    <button type="button" class="options-popover-item" role="menuitem" data-nebra-nav="projects">Projects</button>
+    <button type="button" class="options-popover-item" role="menuitem" data-nebra-nav="profile">Profile</button>
+    <button type="button" class="options-popover-item" role="menuitem" data-action="new-chat">New chat</button>
+  </div>
+  </header>
 
     <!-- Slide-out History Sidebar -->
     <aside id="sidebar" class="sidebar hidden" hidden>

@@ -953,3 +953,47 @@ if ("serviceWorker" in navigator) {
 
 /* NEBRA_OVERFLOW_MENU_V1 */
 (function(){const m=document.getElementById("nebra-overflow-menu"),b=document.getElementById("options-btn");if(!m||!b)return;const c=()=>{m.classList.remove("is-open");m.setAttribute("aria-hidden","true");b.setAttribute("aria-expanded","false");};b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();const o=!m.classList.contains("is-open");c();if(!o)return;const r=b.getBoundingClientRect();m.style.top=Math.round(r.bottom+8)+"px";m.style.right=Math.max(12,Math.round(window.innerWidth-r.right))+"px";m.classList.add("is-open");m.setAttribute("aria-hidden","false");b.setAttribute("aria-expanded","true");});m.addEventListener("click",e=>{const it=e.target.closest?e.target.closest("[data-nebra-action]"):null;if(!it)return;const a=it.getAttribute("data-nebra-action");c();if(a==="share"){const u=location.href;navigator.share?navigator.share({title:"Nebra conversation",url:u}).catch(()=>{}):navigator.clipboard&&navigator.clipboard.writeText(u).catch(()=>{});}else if(a==="pin"){localStorage.setItem("nebra_chat_pinned",localStorage.getItem("nebra_chat_pinned")==="1"?"0":"1");}else if(a==="rename"){const v=prompt("Rename conversation",localStorage.getItem("nebra_chat_title")||"Nebra");if(v&&v.trim())localStorage.setItem("nebra_chat_title",v.trim());}else if(a==="help"){alert("Use the drawer for chats, and the top-right menu to share, pin, rename, send feedback, or delete.");}else if(a==="feedback"){const n=prompt("Send feedback about Nebra");if(n&&n.trim()){const l=JSON.parse(localStorage.getItem("nebra_feedback")||"[]");l.push({note:n.trim(),at:new Date().toISOString()});localStorage.setItem("nebra_feedback",JSON.stringify(l));}}else if(a==="delete"){if(confirm("Clear current conversation messages?")){const x=document.getElementById("messages-container");if(x)x.innerHTML="";}}});document.addEventListener("click",e=>{if(!m.contains(e.target)&&e.target!==b&&!b.contains(e.target))c();});document.addEventListener("keydown",e=>{if(e.key==="Escape")c();});})();
+
+(() => {
+  const btn = document.getElementById("options-btn");
+  const popover = document.getElementById("options-popover");
+  if (!btn || !popover) return;
+
+  const setOpen = (open) => {
+    popover.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
+  };
+
+  btn.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setOpen(popover.hidden);
+  });
+
+  popover.addEventListener("click", (event) => {
+    const item = event.target.closest(".options-popover-item");
+    if (!item) return;
+    const nav = item.getAttribute("data-nebra-nav");
+    const action = item.getAttribute("data-action");
+
+    if (nav) {
+      const drawerTarget = document.querySelector(`#nebra-drawer [data-nebra-nav="${nav}"]`);
+      if (drawerTarget) drawerTarget.click();
+    } else if (action === "new-chat") {
+      document.getElementById("new-chat-btn")?.click();
+    }
+    setOpen(false);
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!popover.hidden && !popover.contains(event.target) && !btn.contains(event.target)) {
+      setOpen(false);
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !popover.hidden) {
+      setOpen(false);
+      btn.focus();
+    }
+  });
+})();

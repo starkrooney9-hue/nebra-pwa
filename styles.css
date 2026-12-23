@@ -377,3 +377,46 @@ body, html {
 .nebra-overflow-item.is-danger {
   color: #f87171;
 }
+
+.top-navbar {
+  position: relative;
+}
+
+.options-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 12px;
+  min-width: 196px;
+  max-width: min(260px, calc(100vw - 24px));
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--surface-elevated, #181c24);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.options-popover[hidden] {
+  display: none;
+}
+
+.options-popover-item {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.options-popover-item:hover,
+.options-popover-item:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  outline: none;
+}
