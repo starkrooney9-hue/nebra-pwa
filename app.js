@@ -44,19 +44,28 @@ async function handleSend() {
 
   const aiDiv = appendMessage("...", "ai");
 
-  try {
-    let streamed = false;
-    let finalText = "";
-    if (typeof window.nebraSendChat === "function") { const __r = await window.nebraSendChat(text, activeConversationId); if (__r && typeof __r === "object") { const __t = __r.reply ?? __r.response ?? __r.content ?? __r.message ?? ""; if (__t) { appendMessage("assistant", __t); return; } } }
-            finalText = fullText || "";
-            aiDiv.textContent = finalText;
-            chatArea.scrollTop = chatArea.scrollHeight;
-          },
-        });
-      } catch (_streamErr) {
-        streamed = false;
+try {
+  let streamed = false;
+  let finalText = "";
+  if (typeof window.nebraSendChat === "function") {
+    const __r = await window.nebraSendChat(text, activeConversationId);
+    if (__r && typeof __r === "object") {
+      finalText = __r.reply ?? __r.response ?? __r.content ?? __r.message ?? "";
+      if (finalText) {
+        aiDiv.textContent = finalText;
+        chatArea.scrollTop = chatArea.scrollHeight;
+        streamed = true;
       }
+    } else if (typeof __r === "string" && __r.trim()) {
+      finalText = __r;
+      aiDiv.textContent = finalText;
+      chatArea.scrollTop = chatArea.scrollHeight;
+      streamed = true;
     }
+  }
+} catch (_sendErr) {
+  streamed = false;
+}
     if (!streamed) {
       const data = await (typeof window.nebraSendChat === "function"
         ? window.nebraSendChat(text, activeConversationId)
