@@ -309,3 +309,10 @@ body, html {
 .nebra-drawer-footer .nebra-chat-cta{flex:1;min-width:0;max-width:calc(100% - 60px);padding:12px 16px;font-size:16px}
 .nebra-profile-btn{flex:0 0 48px;width:48px;height:48px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:#151824;color:#f3f4f6;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .nebra-profile-btn:hover{background:#1f2436}
+
+.nebra-ws-footer{padding:12px 16px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:8px;background:#0d0f17}
+.nebra-ws-logout{width:100%;background:#991b1b;color:#fff;border:0;border-radius:12px;padding:12px 14px;font-weight:700;cursor:pointer}
+.nebra-ws-preview{max-width:100%;max-height:220px;border-radius:12px;object-fit:contain;background:#07080d}
+.nebra-auth-gate{position:fixed;inset:0;background:#07080d;color:#f3f4f6;z-index:2000;display:none;align-items:center;justify-content:center;padding:24px}
+.nebra-auth-gate.is-open{display:flex}
+.nebra-auth-box{width:100%;max-width:360px;background:#121521;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px}

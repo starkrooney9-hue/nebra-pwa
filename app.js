@@ -287,3 +287,276 @@ if ("serviceWorker" in navigator) {
 
   renderChats();
 })();
+
+/* NEBRA_ACTIVE_RUNTIME_V2 */
+(function(){
+  const S_KEY = "nebra_sessions_v1";
+  const P_KEY = "nebra_prefs_v1";
+  const A_KEY = "nebra_auth_v1";
+  const IMG_KEY = "nebra_images_v1";
+
+  const drawer = document.getElementById("nebra-drawer");
+  const backdrop = document.getElementById("nebra-drawer-backdrop");
+  const chatsEl = document.getElementById("nebra-drawer-chats");
+  const wsModal = document.getElementById("nebra-workspace-modal");
+  const wsBackdrop = document.getElementById("nebra-workspace-backdrop");
+  const wsTitle = document.getElementById("nebra-ws-title");
+  const wsBody = document.getElementById("nebra-ws-body");
+  const wsFooter = document.getElementById("nebra-ws-footer");
+  const wsClose = document.getElementById("nebra-ws-close");
+  if (!drawer || !backdrop) return;
+
+  const readJson = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(fb)); } catch { return fb; } };
+  const writeJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+  let sessions = readJson(S_KEY, []);
+  if (!sessions.length) {
+    sessions = [{ id: "s_" + Date.now(), title: "Current Session", messages: [], updatedAt: Date.now() }];
+    writeJson(S_KEY, sessions);
+  }
+  let activeId = localStorage.getItem("nebra_active_session_v1") || sessions[0].id;
+
+  const authGate = document.createElement("div");
+  authGate.id = "nebra-auth-gate";
+  authGate.className = "nebra-auth-gate";
+  authGate.innerHTML = `<div class="nebra-auth-box"><h3>Signed out of Nebra</h3><p>Your local session was locked. Enter a display name to continue.</p><input id="nebra-login-name" class="nebra-ws-input" placeholder="Your name (e.g. Rooney)"><button id="nebra-login-btn" class="nebra-ws-btn" type="button">Sign Back In</button></div>`;
+  document.body.appendChild(authGate);
+
+  const syncAuthGate = () => {
+    const auth = readJson(A_KEY, { signedIn: true, name: "Nebra User" });
+    authGate.classList.toggle("is-open", !auth.signedIn);
+  };
+  authGate.querySelector("#nebra-login-btn").addEventListener("click", () => {
+    const nm = (authGate.querySelector("#nebra-login-name").value || "").trim() || "Nebra User";
+    writeJson(A_KEY, { signedIn: true, name: nm, updatedAt: Date.now() });
+    syncAuthGate();
+  });
+
+  const getInput = () => document.querySelector("textarea, input[type='text']:not(.nebra-ws-input):not(#nebra-login-name)");
+  const setDrawer = (open) => {
+    drawer.classList.toggle("is-open", open);
+    drawer.setAttribute("aria-hidden", String(!open));
+    backdrop.hidden = !open;
+  };
+  const closeWs = () => {
+    if (!wsModal || !wsBackdrop) return;
+    wsModal.classList.remove("is-open");
+    wsModal.setAttribute("aria-hidden", "true");
+    wsBackdrop.hidden = true;
+    if (wsFooter) { wsFooter.hidden = true; wsFooter.innerHTML = ""; }
+  };
+  const openWs = (title, renderFn, footerFn) => {
+    if (!wsModal || !wsBackdrop || !wsTitle || !wsBody) return;
+    wsTitle.textContent = title;
+    wsBody.innerHTML = "";
+    renderFn(wsBody);
+    if (wsFooter) {
+      wsFooter.innerHTML = "";
+      if (footerFn) { footerFn(wsFooter); wsFooter.hidden = false; }
+      else { wsFooter.hidden = true; }
+    }
+    wsModal.classList.add("is-open");
+    wsModal.setAttribute("aria-hidden", "false");
+    wsBackdrop.hidden = false;
+  };
+
+  const renderChats = () => {
+    if (!chatsEl) return;
+    chatsEl.innerHTML = "";
+    sessions.forEach((s) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "nebra-chat-item" + (s.id === activeId ? " is-active" : "");
+      const safe = (s.title || "New Chat").replace(/[<>&]/g, (c) => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;" }[c]));
+      btn.innerHTML = `<span class="nebra-chat-item-title">${safe}</span>`;
+      btn.addEventListener("click", () => {
+        activeId = s.id;
+        localStorage.setItem("nebra_active_session_v1", activeId);
+        renderChats();
+        closeWs();
+        setDrawer(false);
+        const inp = getInput();
+        if (inp) inp.focus();
+      });
+      chatsEl.appendChild(btn);
+    });
+  };
+
+  const startNewChat = () => {
+    const fresh = { id: "s_" + Date.now(), title: "New Chat", messages: [], updatedAt: Date.now() };
+    sessions.unshift(fresh);
+    activeId = fresh.id;
+    localStorage.setItem("nebra_active_session_v1", activeId);
+    writeJson(S_KEY, sessions.slice(0, 40));
+    renderChats();
+    closeWs();
+    setDrawer(false);
+    const inp = getInput();
+    if (inp) { inp.value = ""; inp.focus(); }
+  };
+
+  let lastRecorded = { text: "", at: 0 };
+  const recordPrompt = (raw) => {
+    const text = (raw || "").trim();
+    if (!text) return;
+    const now = Date.now();
+    if (text === lastRecorded.text && now - lastRecorded.at < 800) return;
+    lastRecorded = { text, at: now };
+
+    let cur = sessions.find((s) => s.id === activeId);
+    if (!cur) {
+      cur = { id: "s_" + now, title: text.slice(0, 42), messages: [], updatedAt: now };
+      sessions.unshift(cur);
+      activeId = cur.id;
+    } else if (cur.title === "Current Session" || cur.title === "New Chat") {
+      cur.title = text.slice(0, 42);
+    }
+    cur.messages.push({ role: "user", text, at: now });
+    cur.updatedAt = now;
+    sessions = [cur, ...sessions.filter((s) => s.id !== cur.id)].slice(0, 40);
+    localStorage.setItem("nebra_active_session_v1", activeId);
+    writeJson(S_KEY, sessions);
+    renderChats();
+  };
+
+  document.addEventListener("submit", (e) => {
+    const inp = e.target.querySelector("textarea, input[type='text']");
+    if (inp && inp.value.trim()) recordPrompt(inp.value);
+  }, true);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      const inp = getInput();
+      if (inp && document.activeElement === inp && inp.value.trim()) recordPrompt(inp.value);
+    }
+  }, true);
+
+  document.addEventListener("click", (e) => {
+    if (wsClose && e.target === wsClose) { closeWs(); return; }
+    if (wsBackdrop && e.target === wsBackdrop) { closeWs(); return; }
+    if (backdrop && e.target === backdrop) { setDrawer(false); return; }
+
+    const sendBtn = e.target.closest("button[type='submit'], [aria-label*='send' i], .send-btn, #send-btn");
+    if (sendBtn && !drawer.contains(sendBtn) && !(wsModal && wsModal.contains(sendBtn))) {
+      const inp = getInput();
+      if (inp && inp.value.trim()) recordPrompt(inp.value);
+    }
+
+    const trigger = e.target.closest('[aria-label*="menu" i], [data-menu-toggle], .menu-btn, .hamburger, #menu-btn');
+    if (trigger && !drawer.contains(trigger) && !(wsModal && wsModal.contains(trigger))) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setDrawer(!drawer.classList.contains("is-open"));
+      return;
+    }
+
+    if (e.target.closest('[data-nebra-action="new-chat"]')) {
+      e.preventDefault(); e.stopPropagation();
+      startNewChat();
+      return;
+    }
+
+    const nav = e.target.closest("[data-nebra-nav]");
+    if (!nav) return;
+    e.preventDefault(); e.stopPropagation();
+    const target = nav.getAttribute("data-nebra-nav");
+    setDrawer(false);
+
+    if (target === "chat") {
+      closeWs();
+      const inp = getInput();
+      if (inp) inp.focus();
+      return;
+    }
+
+    if (target === "images" || e.target.closest('[data-nebra-action="new-image"]')) {
+      openWs("Images", (body) => {
+        const saved = readJson(IMG_KEY, []);
+        body.innerHTML = `
+          <div class="nebra-ws-card">
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <label class="nebra-ws-btn" style="display:inline-flex;align-items:center;cursor:pointer">Choose Photo<input id="nebra-pick-file" type="file" accept="image/*" hidden></label>
+              <label class="nebra-ws-btn" style="background:#374151;display:inline-flex;align-items:center;cursor:pointer">Take Photo<input id="nebra-cam-file" type="file" accept="image/*" capture="environment" hidden></label>
+            </div>
+            <div id="nebra-img-preview-wrap" style="margin-top:12px"></div>
+          </div>
+          <div class="nebra-ws-card"><strong>Recent Images (${saved.length})</strong><div id="nebra-img-list" style="margin-top:8px;display:flex;flex-direction:column;gap:6px"></div></div>
+        `;
+        const wrap = body.querySelector("#nebra-img-preview-wrap");
+        const listEl = body.querySelector("#nebra-img-list");
+        const renderList = () => {
+          const curImgs = readJson(IMG_KEY, []);
+          listEl.innerHTML = curImgs.length ? curImgs.slice(0, 6).map((it) => `<div>• ${it.name} (${it.source})</div>`).join("") : "<div>No photos selected yet.</div>";
+        };
+        const handleFile = (file, source) => {
+          if (!file) return;
+          const url = URL.createObjectURL(file);
+          wrap.innerHTML = `<img class="nebra-ws-preview" src="${url}" alt="${file.name}"><br><br><button id="nebra-use-img" class="nebra-ws-btn" type="button">Use in Chat</button>`;
+          const imgs = [{ name: file.name, source, at: Date.now() }, ...readJson(IMG_KEY, [])].slice(0, 12);
+          writeJson(IMG_KEY, imgs);
+          renderList();
+          wrap.querySelector("#nebra-use-img").onclick = () => {
+            const inp = getInput();
+            if (inp) { inp.value = (inp.value ? inp.value + " " : "") + `[Image: ${file.name}]`; inp.focus(); }
+            closeWs();
+          };
+        };
+        body.querySelector("#nebra-pick-file").addEventListener("change", (ev) => handleFile(ev.target.files[0], "Gallery"));
+        body.querySelector("#nebra-cam-file").addEventListener("change", (ev) => handleFile(ev.target.files[0], "Camera"));
+        renderList();
+      });
+    } else if (target === "library") {
+      openWs("Library", (body) => {
+        const imgs = readJson(IMG_KEY, []);
+        const rows = sessions.map((s) => `<div class="nebra-ws-card"><strong>${s.title}</strong><div>${(s.messages || []).length} messages</div></div>`).join("");
+        body.innerHTML = `<div class="nebra-ws-card"><strong>Summary</strong><p>${sessions.length} chats · ${imgs.length} images logged locally</p></div>` + rows;
+      });
+    } else if (target === "customize") {
+      const prefs = readJson(P_KEY, { tone: "Concise", language: "English" });
+      openWs("Customize", (body) => {
+        body.innerHTML = `<div class="nebra-ws-card"><label>Tone</label><input id="nebra-tone" class="nebra-ws-input" value="${prefs.tone}"><br><br><label>Language</label><input id="nebra-lang" class="nebra-ws-input" value="${prefs.language}"><br><br><button id="nebra-save-prefs" class="nebra-ws-btn" type="button">Save Preferences</button></div>`;
+        body.querySelector("#nebra-save-prefs").onclick = () => {
+          writeJson(P_KEY, { tone: body.querySelector("#nebra-tone").value.trim() || "Concise", language: body.querySelector("#nebra-lang").value.trim() || "English" });
+          closeWs();
+        };
+      });
+    } else if (target === "projects") {
+      openWs("Projects", (body) => {
+        body.innerHTML = `<div class="nebra-ws-card"><strong>Nebra PWA</strong><p>Vercel frontend · Railway backend</p><button id="nebra-proj-new" class="nebra-ws-btn" type="button">Start Project Chat</button></div>`;
+        body.querySelector("#nebra-proj-new").onclick = startNewChat;
+      });
+    } else if (target === "remote") {
+      openWs("Remote", (body) => {
+        body.innerHTML = `<div class="nebra-ws-card"><strong>Railway Endpoints</strong><p>Target routes: <code>/api/images/*</code> and chat API.</p></div>`;
+      });
+    } else if (target === "explore") {
+      openWs("Explore", (body) => {
+        const prompts = ["Summarize today's notes", "Draft a release checklist", "Explain this circuit"];
+        body.innerHTML = prompts.map((p) => `<button class="nebra-ws-card" style="width:100%;text-align:left;color:#fff;cursor:pointer" data-prompt="${p}" type="button">${p}</button>`).join("");
+        body.querySelectorAll("[data-prompt]").forEach((btn) => {
+          btn.onclick = () => {
+            const inp = getInput();
+            if (inp) { inp.value = btn.getAttribute("data-prompt"); inp.focus(); }
+            closeWs();
+          };
+        });
+      });
+    } else if (target === "profile") {
+      const auth = readJson(A_KEY, { signedIn: true, name: "Nebra User" });
+      const prefs = readJson(P_KEY, { tone: "Concise", language: "English" });
+      openWs("Profile", (body) => {
+        body.innerHTML = `<div class="nebra-ws-card"><strong>${auth.name || "Nebra User"}</strong><p>Status: Active session · Tone: ${prefs.tone} · Language: ${prefs.language}</p></div>`;
+      }, (footer) => {
+        footer.innerHTML = `<button id="nebra-logout-btn" class="nebra-ws-logout" type="button">Logout</button>`;
+        footer.querySelector("#nebra-logout-btn").onclick = () => {
+          writeJson(A_KEY, { signedIn: false, name: auth.name || "Nebra User", loggedOutAt: Date.now() });
+          closeWs();
+          syncAuthGate();
+        };
+      });
+    }
+  }, true);
+
+  syncAuthGate();
+  renderChats();
+})();
