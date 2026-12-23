@@ -1,5 +1,5 @@
 // Backend API URL (We will connect this in Step 2)
-const API_BASE_URL = "https://nebra-pwa-backend-production.up.railway.app/api";
+const API_BASE_URL = "https://nebra-pwa-backend.onrender.com/api";
 
 const menuToggleBtn = document.getElementById("menu-toggle-btn");
 const sidebar = document.getElementById("sidebar");
@@ -798,4 +798,35 @@ if ("serviceWorker" in navigator) {
       || (txt.includes("chat") ? "chat" : "");
     if (key) renderView(key);
   }, true);
+})();
+
+/* NEBRA_RENDER_AUTH_BRIDGE_V6 */
+(function(){
+  const API_BASE = 'https://nebra-pwa-backend.onrender.com/api';
+  window.NEBRA_API_BASE = API_BASE;
+
+  function getToken() {
+    try {
+      return localStorage.getItem("nebra_access_token")
+        || localStorage.getItem("access_token")
+        || "";
+    } catch { return ""; }
+  }
+
+  window.nebraSendChat = async function(text, conversationId = null) {
+    const clean = String(text || "").trim();
+    if (!clean) throw new Error("Empty message");
+    const headers = { "Content-Type": "application/json" };
+    const tok = getToken();
+    if (tok) headers["Authorization"] = "Bearer " + tok;
+
+    const res = await fetch(API_BASE + "/chat", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(conversationId ? { content: clean, conversation_id: conversationId } : { content: clean }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || data.message || ("HTTP " + res.status));
+    return data;
+  };
 })();
