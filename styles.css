@@ -197,71 +197,153 @@ body, html {
   transform: scale(0.95);
 }
 
-/* Slide-out Sidebar */
+/* Slide-out Nebra Navigation Drawer */
 .sidebar {
   position: fixed;
-  top: 58px;
+  top: 0;
   left: 0;
-  bottom: 64px;
-  width: 260px;
-  background-color: #16191E;
-  border-right: 1px solid var(--border-subtle);
-  padding: 16px;
-  z-index: 30;
-  transform: translateX(0);
-  transition: transform 0.25s ease;
+  z-index: 40;
+  width: 272px;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #08070f;
+  color: #ffffff;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 20px 14px 18px;
+  overflow-y: auto;
+  transition: transform 0.2s ease;
 }
-
 .sidebar.hidden {
   transform: translateX(-100%);
+  pointer-events: none;
 }
-
 .sidebar-backdrop {
   position: fixed;
-  inset: 58px 0 64px 0;
-  background: rgba(0, 0, 0, 0.45);
-  z-index: 25;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0, 0, 0, 0.65);
 }
-
 .sidebar-backdrop.hidden {
   display: none;
 }
-
-.sidebar-header {
+.sidebar-brand {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
-  font-weight: 600;
+  gap: 10px;
+  padding: 4px 8px 18px;
 }
-
-.new-chat-btn {
-  background: var(--accent-purple);
-  color: white;
-  border: none;
-  padding: 6px 12px;
-  border-radius: 14px;
-  font-size: 0.8rem;
-  cursor: pointer;
+.sidebar-brand-name {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
-
-.chat-history-list {
-  list-style: none;
+.sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 }
-
-.chat-history-list li {
+.sidebar-row-split {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+}
+.sidebar-row-split.is-active {
+  background: #1b182a;
+}
+.sidebar-item-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: transparent;
+  border: 0;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  padding: 4px 0;
+}
+.new-chat-pill {
+  background: #7c3aed;
+  color: #ffffff;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
   padding: 10px 12px;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  color: var(--text-muted);
+  border-radius: 12px;
+  border: 0;
+  background: transparent;
+  color: #e5e7eb;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
   cursor: pointer;
 }
-
+.sidebar-item.is-active,
+.sidebar-item:hover {
+  background: #1b182a;
+  color: #ffffff;
+}
+.sidebar-icon {
+  width: 20px;
+  text-align: center;
+  font-size: 16px;
+}
+.sidebar-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+  margin: 14px 4px;
+}
+.sidebar-chats-label {
+  font-size: 13px;
+  color: #9ca3af;
+  padding: 0 8px 8px;
+}
+.chat-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.chat-history-list li {
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: #d1d5db;
+  cursor: pointer;
+}
 .chat-history-list li.active {
   background: rgba(255, 255, 255, 0.08);
-  color: #FFFFFF;
+  color: #ffffff;
 }
-
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 16px;
+}
+.drawer-chat-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #1565ff;
+  color: #ffffff;
+  border: 0;
+  border-radius: 999px;
+  padding: 11px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}

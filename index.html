@@ -28,17 +28,63 @@
       </button>
     </header>
 
-    <!-- Slide-out History Sidebar -->
-    <aside id="sidebar" class="sidebar hidden">
-      <div class="sidebar-header">
-        <span>Chats</span>
-        <button id="new-chat-btn" class="new-chat-btn">+ New</button>
-      </div>
-      <ul id="chat-history-list" class="chat-history-list">
-        <li class="active">Current Session</li>
-      </ul>
-    </aside>
-    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+      <!-- Slide-out Nebra Navigation Drawer -->
+      <aside id="sidebar" class="sidebar hidden" aria-label="Nebra navigation">
+        <div class="sidebar-brand">
+          <svg class="brand-logo" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M9 32V13C9 8.5 14.5 7 17 11L25 27.5 32.5 33 31 33 26V10C33 7.5 29.5 6 24 7.5" stroke="#7c3aed" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="sidebar-brand-name">Nebra</span>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Primary">
+          <div class="sidebar-row-split is-active" id="nav-images-row">
+            <button type="button" id="nav-images-btn" class="sidebar-item-btn" data-view="images">
+              <span class="sidebar-icon" aria-hidden="true">&#128444;</span>
+              <span>Images</span>
+            </button>
+            <button type="button" id="new-chat-btn" class="new-chat-pill">+ New</button>
+          </div>
+
+          <button type="button" class="sidebar-item" data-view="library">
+            <span class="sidebar-icon" aria-hidden="true">&#9776;</span>
+            <span>Library</span>
+          </button>
+          <button type="button" class="sidebar-item" data-view="customize">
+            <span class="sidebar-icon" aria-hidden="true">&#9881;</span>
+            <span>Customize</span>
+          </button>
+          <button type="button" class="sidebar-item" data-view="projects">
+            <span class="sidebar-icon" aria-hidden="true">&#128193;</span>
+            <span>Projects</span>
+          </button>
+          <button type="button" class="sidebar-item" data-view="remote">
+            <span class="sidebar-icon" aria-hidden="true">&#128187;</span>
+            <span>Remote</span>
+          </button>
+          <button type="button" class="sidebar-item" data-view="explore">
+            <span class="sidebar-icon" aria-hidden="true">&#10070;</span>
+            <span>Explore</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-divider"></div>
+
+        <div class="sidebar-chats">
+          <div class="sidebar-chats-label">Chats</div>
+          <ul id="chat-history-list" class="chat-history-list">
+            <li class="active">Current Session</li>
+          </ul>
+        </div>
+
+        <div class="sidebar-footer">
+          <button type="button" id="drawer-chat-btn" class="drawer-chat-fab" data-view="chat">
+            <span aria-hidden="true">&#9998;</span>
+            <span>Chat</span>
+          </button>
+        </div>
+      </aside>
+      <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
 
     <!-- Main Chat Canvas -->
     <main class="chat-area" id="chat-area">
@@ -83,17 +129,7 @@
     </footer>
   </div>
 
-      <script src="nebra.js"></script>
-    <script src="app.js"></script>
-
-<script>
-  var __nebraToken = sessionStorage.getItem("nebra_access_token") || localStorage.getItem("nebra_access_token");
-if (__nebraToken && !sessionStorage.getItem("nebra_access_token")) { sessionStorage.setItem("nebra_access_token", __nebraToken); }
-if (!__nebraToken) {
-    var hasAccount = localStorage.getItem("nebra_has_account");
-    window.location.replace(hasAccount === "1" ? "./login_page.html" : "./opening_page.html");
-  }
-</script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
 
