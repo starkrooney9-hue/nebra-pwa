@@ -950,3 +950,30 @@ if ("serviceWorker" in navigator) {
   }
   setTimeout(bindLogin, 300);
 })();
+
+/* NEBRA_SEND_GUARD_V1 */
+(function () {
+  window.addEventListener("error", (ev) => {
+    const box = document.getElementById("messages-container");
+    if (box && ev && ev.message) {
+      const d = document.createElement("div");
+      d.className = "message ai";
+      d.textContent = "JS Error: " + ev.message;
+      box.appendChild(d);
+    }
+  });
+  document.addEventListener("click", (ev) => {
+    const btn = ev.target && ev.target.closest ? ev.target.closest("#send-btn, .send-btn") : null;
+    if (!btn) return;
+    const inp = document.getElementById("message-input");
+    const box = document.getElementById("messages-container");
+    if (!inp || !box) return;
+    const txt = (inp.value || "").trim();
+    if (!txt) return;
+    setTimeout(() => {
+      if (inp.value && inp.value.trim() === txt && typeof handleSend === "function") {
+        try { handleSend(); } catch (_e) {}
+      }
+    }, 60);
+  }, false);
+})();
