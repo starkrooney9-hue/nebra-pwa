@@ -460,6 +460,77 @@
       }
     }
   </style>
+<style id="nebra-terms-style">
+  .nebra-terms-wrap {
+    margin: 14px 0 18px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(168, 85, 247, 0.25);
+  }
+  .nebra-terms-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+    color: #e5e7eb;
+    font-size: 14px;
+    line-height: 1.45;
+    user-select: none;
+  }
+  .nebra-terms-check {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(255, 255, 255, 0.35);
+    background: rgba(15, 15, 22, 0.9);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .nebra-terms-check:checked {
+    border-color: #9333ea;
+    background: #7e22ce;
+  }
+  .nebra-terms-check:checked::after {
+    content: "✓";
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .nebra-terms-link {
+    color: #60a5fa;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+  }
+  .nebra-terms-error {
+    display: none;
+    margin-top: 8px;
+    color: #f87171;
+    font-size: 12.5px;
+  }
+  .nebra-terms-error.is-visible { display: block; }
+  .nebra-legal-modal { position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,0.78); }
+.nebra-legal-modal.is-open { display: flex; }
+.nebra-legal-card { width: 100%; max-width: 480px; max-height: 84vh; display: flex; flex-direction: column; border-radius: 18px; background: #0b0f0d; border: 1px solid rgba(255,255,255,0.14); color: #e5e7eb; overflow: hidden; }
+.nebra-legal-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.1); background: #06281e; }
+.nebra-legal-close { border: 0; background: transparent; color: #a7f3d0; font-size: 15px; font-weight: 600; padding: 4px 6px; cursor: pointer; }
+.nebra-legal-head h3 { margin: 0; font-size: 16px; color: #f9fafb; flex: 1; text-align: center; padding-right: 36px; }
+#nebraLegalBody { padding: 16px; overflow-y: auto; flex: 1; font-size: 14px; line-height: 1.6; color: #d1d5db; }
+.nebra-legal-foot { padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.1); background: #0b0f0d; }
+.nebra-legal-agree { width: 100%; padding: 12px 16px; border: 0; border-radius: 12px; background: #0f5132; color: #ecfdf5; font-size: 15px; font-weight: 600; cursor: pointer; }
+</style>
 </head>
 <body>
   <!-- Ambient Neon Glows -->
@@ -666,7 +737,21 @@
       </div>
 
       <!-- Create Account Button -->
-      <button type="submit" class="submit-btn" id="submitBtn">
+      <div class="nebra-terms-wrap" id="nebraTermsWrap">
+  <label class="nebra-terms-label" for="agreeTerms">
+    <input type="checkbox" class="nebra-terms-check" id="agreeTerms" name="agreeTerms" required />
+    <span>
+      I have read and agree to the
+      <button type="button" class="nebra-terms-link" data-legal-doc="terms">Terms and Conditions</button>
+      and
+      <button type="button" class="nebra-terms-link" data-legal-doc="privacy">Privacy Policy</button>.
+    </span>
+  </label>
+  <div class="nebra-terms-error" id="nebraTermsError" role="alert">
+    Please agree to the Terms and Conditions and Privacy Policy to continue.
+  </div>
+</div>
+<button type="submit" class="submit-btn" id="submitBtn">
         <span class="spinner" aria-hidden="true"></span>
         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path>
@@ -692,9 +777,9 @@
      * Leave empty ("") until your backend is connected.
      */
     const NEBRA_CONFIG = {
-      AUTH_API_URL: "",
-      LOGIN_PAGE_URL: "/login",
-      APP_HOME_URL: "/app"
+      AUTH_API_URL: "https://nebra-pwa-backend-production.up.railway.app/api/auth/register",
+      LOGIN_PAGE_URL: "./login_page.html",
+      APP_HOME_URL: "./index.html"
     };
 
     let activeMethod = "phone"; // "phone" | "email"
@@ -885,7 +970,6 @@
               password: passwordInput.value
             }
           : {
-              method: "email",
               email: emailInput.value.trim(),
               password: passwordInput.value
             };
@@ -910,77 +994,54 @@
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-          throw new Error(data.message || "Registration failed. Please try again.");
+          const detail = Array.isArray(data.detail)
+          ? data.detail.map((e) => e.msg || e).join(" ")
+          : data.detail;
+        throw new Error(detail || data.message || "Registration failed. Please try again.");
         }
 
-        
+        if (data.access_token) {
+  sessionStorage.setItem("nebra_access_token", data.access_token);
+  localStorage.setItem("nebra_access_token", data.access_token);
+}
+localStorage.setItem("nebra_has_account", "1");
+
 (function initNebraOtpModal() {
   if (document.getElementById("nebra-otp-modal")) return;
   const style = document.createElement("style");
   style.textContent = `
-    #nebra-otp-modal,#nebra-otp-modal *{box-sizing:border-box}
-    #nebra-otp-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:24px 18px;background:#07030d;color:#fff;font-family:system-ui,-apple-system,sans-serif;overflow-y:auto}
+    #nebra-otp-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 20% 0%,rgba(139,44,245,.45),transparent 55%),#06040a;color:#fff;font-family:system-ui,-apple-system,sans-serif}
     #nebra-otp-modal.open{display:flex}
-    .nebra-ribbon-top{position:fixed;top:-12px;left:-20px;width:125vw;max-width:760px;height:230px;pointer-events:none;z-index:0}
-    .nebra-ribbon-bot{position:fixed;right:-30px;bottom:-20px;width:360px;height:220px;pointer-events:none;z-index:0}
-    .nebra-otp-card{position:relative;z-index:1;width:100%;max-width:400px;display:flex;flex-direction:column;align-items:center;text-align:center}
-    .nebra-brand-mark{width:76px;height:62px;filter:drop-shadow(0 0 22px rgba(168,85,247,.55))}
-    .nebra-brand-name{margin:4px 0 18px;font-size:32px;font-weight:800;letter-spacing:.14em;color:#fff}
-    .nebra-otp-title{margin:0 0 10px;font-size:31px;font-weight:700;line-height:1.15;color:#fff}
-    .nebra-otp-sub{margin:0 0 22px;max-width:330px;font-size:14px;line-height:1.5;color:rgba(255,255,255,.82)}
-    .nebra-otp-badge{width:112px;height:112px;border-radius:999px;background:rgba(123,44,191,.18);border:1px solid rgba(192,132,252,.22);display:flex;align-items:center;justify-content:center;margin-bottom:24px;box-shadow:0 0 36px rgba(157,78,221,.22)}
-    .nebra-otp-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;width:100%;margin-bottom:10px}
-    .nebra-otp-box{min-width:0;width:100%;height:56px;border-radius:14px;border:1px solid rgba(255,255,255,.22);background:rgba(22,14,36,.92);color:#fff;font-size:22px;font-weight:700;text-align:center;outline:none}
-    .nebra-otp-box:focus{border-color:#c084fc;box-shadow:0 0 16px rgba(168,85,247,.5)}
-    .nebra-otp-msg{min-height:20px;font-size:13px;color:#e9d5ff;margin:4px 0 12px}
-    .nebra-otp-btn{width:100%;padding:16px;border:0;border-radius:999px;background:linear-gradient(90deg,#6d28d9,#9333ea,#7e22ce);color:#fff;font-size:17px;font-weight:600;cursor:pointer;box-shadow:0 0 28px rgba(147,51,234,.55)}
-    .nebra-otp-resend{margin-top:22px;font-size:14px;color:rgba(255,255,255,.85)}
-    .nebra-otp-resend button{background:none;border:0;color:#c084fc;font-weight:600;text-decoration:underline;cursor:pointer;font-size:14px}
-    .nebra-otp-resend button:disabled{color:rgba(255,255,255,.42);text-decoration:none;cursor:not-allowed}
-    .nebra-otp-timer{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;font-size:13px;color:rgba(255,255,255,.72)}
-    .nebra-otp-change{margin-top:28px;background:none;border:0;color:rgba(255,255,255,.88);text-decoration:underline;text-underline-offset:4px;cursor:pointer;font-size:15px}
+    .nebra-otp-card{width:100%;max-width:420px;text-align:center}
+    .nebra-otp-title{font-size:28px;font-weight:700;line-height:1.2;margin:0 0 10px}
+    .nebra-otp-sub{font-size:14px;color:rgba(255,255,255,.8);margin:0 0 24px}
+    .nebra-otp-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:14px}
+    .nebra-otp-box{height:54px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#140e22;color:#fff;font-size:22px;font-weight:700;text-align:center;outline:none}
+    .nebra-otp-box:focus{border-color:#c084fc;box-shadow:0 0 14px rgba(168,85,247,.45)}
+    .nebra-otp-btn{width:100%;padding:15px;border:0;border-radius:999px;background:linear-gradient(90deg,#7b2cbf,#9d4edd,#7b2cbf);color:#fff;font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 0 24px rgba(157,78,221,.5)}
+    .nebra-otp-msg{min-height:20px;font-size:13px;color:#e9d5ff;margin:8px 0 12px}
+    .nebra-otp-resend{margin-top:18px;font-size:14px;color:rgba(255,255,255,.8)}
+    .nebra-otp-resend button{background:none;border:0;color:#c084fc;font-weight:600;text-decoration:underline;cursor:pointer}
+    .nebra-otp-resend button:disabled{color:rgba(255,255,255,.4);text-decoration:none;cursor:not-allowed}
+    .nebra-otp-timer{font-size:12px;color:rgba(255,255,255,.65);margin-top:6px}
+    .nebra-otp-change{margin-top:24px;background:none;border:0;color:rgba(255,255,255,.88);text-decoration:underline;cursor:pointer;font-size:14px}
   `;
   document.head.appendChild(style);
 
   const modal = document.createElement("div");
   modal.id = "nebra-otp-modal";
   modal.innerHTML = `
-    <svg class="nebra-ribbon-top" viewBox="0 0 800 320" fill="none" aria-hidden="true">
-      <defs><linearGradient id="nTopGrad" x1="0" y1="0" x2="780" y2="260"><stop offset="0%" stop-color="#9333ea" stop-opacity=".9"/><stop offset="55%" stop-color="#581c87" stop-opacity=".55"/><stop offset="100%" stop-color="#07030d" stop-opacity="0"/></linearGradient></defs>
-      <path d="M-30 250 C140 90, 290 220, 480 60 C600 -35, 720 35, 840 130 L840 0 L-30 0 Z" fill="url(#nTopGrad)"/>
-      <path d="M-30 190 C150 45, 320 175, 530 15" stroke="#d8b4fe" stroke-opacity=".45" stroke-width="3"/>
-    </svg>
-    <svg class="nebra-ribbon-bot" viewBox="0 0 420 260" fill="none" aria-hidden="true">
-      <defs><linearGradient id="nBotGrad" x1="420" y1="260" x2="40" y2="20"><stop offset="0%" stop-color="#a855f7" stop-opacity=".75"/><stop offset="65%" stop-color="#4c1d95" stop-opacity=".35"/><stop offset="100%" stop-color="#07030d" stop-opacity="0"/></linearGradient></defs>
-      <path d="M440 275 C270 215, 200 115, 50 275 L440 275 Z" fill="url(#nBotGrad)"/>
-    </svg>
     <div class="nebra-otp-card">
-      <svg class="nebra-brand-mark" viewBox="0 0 120 90" fill="none" aria-hidden="true">
-        <defs><linearGradient id="nLogoGrad" x1="15" y1="75" x2="105" y2="15"><stop offset="0%" stop-color="#7e22ce"/><stop offset="55%" stop-color="#d8b4fe"/><stop offset="100%" stop-color="#a855f7"/></linearGradient></defs>
-        <path d="M22 72 V38 C22 18 54 18 62 42 L70 60 C77 75 98 68 98 48 V20" stroke="url(#nLogoGrad)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <div class="nebra-brand-name">NEBRA</div>
-      <h2 class="nebra-otp-title">Verify your phone<br>number</h2>
+      <h2 class="nebra-otp-title">Verify your phone number</h2>
       <p class="nebra-otp-sub">We sent a 6-digit code via SMS to <strong id="nebra-otp-phone">+256 7XX XXX XXX</strong>. Enter it below to continue.</p>
-      <div class="nebra-otp-badge" aria-hidden="true">
-        <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
-          <rect x="13" y="7" width="30" height="50" rx="6" stroke="#a855f7" stroke-width="3.2"/>
-          <rect x="27" y="21" width="27" height="19" rx="5" fill="#1b0e30" stroke="#c084fc" stroke-width="3"/>
-          <circle cx="34" cy="30.5" r="2" fill="#f3e8ff"/>
-          <circle cx="40.5" cy="30.5" r="2" fill="#f3e8ff"/>
-          <circle cx="47" cy="30.5" r="2" fill="#f3e8ff"/>
-          <path d="M52 10 L53.6 13.4 L57 15 L53.6 16.6 L52 20 L50.4 16.6 L47 15 L50.4 13.4 Z" fill="#c084fc"/>
-          <path d="M10 43 L11.1 45.4 L13.5 46.5 L11.1 47.6 L10 50 L8.9 47.6 L6.5 46.5 L8.9 45.4 Z" fill="#a855f7"/>
-        </svg>
-      </div>
       <div class="nebra-otp-grid" id="nebra-otp-grid"></div>
       <div class="nebra-otp-msg" id="nebra-otp-msg"></div>
       <button type="button" class="nebra-otp-btn" id="nebra-otp-verify">Verify</button>
       <div class="nebra-otp-resend">
         Didn't receive the code? <button type="button" id="nebra-otp-resend">Resend code</button>
-        <div class="nebra-otp-timer" id="nebra-otp-timer">&#9201; Tap Verify to start the 50-second timer</div>
+        <div class="nebra-otp-timer" id="nebra-otp-timer">You can resend in 50 seconds once you tap Verify.</div>
       </div>
-      <button type="button" class="nebra-otp-change" id="nebra-otp-change">&lt; Change phone number &lt;</button>
+      <button type="button" class="nebra-otp-change" id="nebra-otp-change">&lt; Change phone number</button>
     </div>`;
   document.body.appendChild(modal);
 
@@ -1019,15 +1080,15 @@
     clearInterval(intervalId);
     secondsLeft = sec;
     resendBtn.disabled = true;
-    timerEl.innerHTML = `&#9201; You can resend in <strong>${secondsLeft}</strong> seconds`;
+    timerEl.textContent = `You can resend in ${secondsLeft} seconds`;
     intervalId = setInterval(() => {
       secondsLeft -= 1;
       if (secondsLeft <= 0) {
         clearInterval(intervalId);
         resendBtn.disabled = false;
-        timerEl.innerHTML = "&#9201; You can resend the code now.";
+        timerEl.textContent = "You can resend the code now.";
       } else {
-        timerEl.innerHTML = `&#9201; You can resend in <strong>${secondsLeft}</strong> seconds`;
+        timerEl.textContent = `You can resend in ${secondsLeft} seconds`;
       }
     }, 1000);
   }
@@ -1040,7 +1101,9 @@
       return;
     }
     msgEl.textContent = "Phone verified! Redirecting to NEBRA...";
-    setTimeout(() => { window.location.href = "index.html"; }, 700);
+    setTimeout(() => {
+      window.location.href = "index.html";
+    }, 700);
   });
 
   resendBtn.addEventListener("click", () => {
@@ -1054,16 +1117,18 @@
     clearInterval(intervalId);
     modal.classList.remove("open");
     const phoneInput = document.querySelector('input[type="tel"], input[name*="phone" i], #phone');
-    if (phoneInput) { phoneInput.focus(); phoneInput.select?.(); }
+    if (phoneInput) {
+      phoneInput.focus();
+      phoneInput.select?.();
+    }
   });
 
   window.__openNebraOtpModal = function(rawPhone) {
-    clearInterval(intervalId);
     document.getElementById("nebra-otp-phone").textContent = rawPhone || "+256 7XX XXX XXX";
     boxes.forEach((b) => (b.value = ""));
     msgEl.textContent = "";
     resendBtn.disabled = false;
-    timerEl.innerHTML = "&#9201; Tap Verify to start the 50-second timer";
+    timerEl.textContent = "Tap Verify to start the 50-second resend timer, or resend code.";
     modal.classList.add("open");
     setTimeout(() => boxes[0].focus(), 50);
   };
@@ -1087,6 +1152,153 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
       }
     });
   </script>
+<div class="nebra-legal-modal" id="nebraLegalModal" aria-hidden="true">
+  <div class="nebra-legal-card" role="dialog" aria-modal="true" aria-labelledby="nebraLegalTitle">
+    <div class="nebra-legal-head">
+      <h3 id="nebraLegalTitle">Terms and Conditions</h3>
+      <button type="button" class="nebra-legal-close" id="nebraLegalClose">Close</button>
+    </div>
+    <div id="nebraLegalBody"></div>
+      <div class="nebra-legal-foot"><button type="button" class="nebra-legal-agree" id="nebraLegalAgree">Agree to Terms</button></div>
+  </div>
+</div>
+
+<script id="nebra-terms-guard">
+(function () {
+  const form = document.getElementById("signupForm");
+  const checkbox = document.getElementById("agreeTerms");
+  const errorEl = document.getElementById("nebraTermsError");
+  const modal = document.getElementById("nebraLegalModal");
+  const titleEl = document.getElementById("nebraLegalTitle");
+  const bodyEl = document.getElementById("nebraLegalBody");
+  const closeBtn = document.getElementById("nebraLegalClose");
+  const agreeBtn = document.getElementById("nebraLegalAgree");
+  if (!modal || !titleEl || !bodyEl) return;
+
+  const API_BASE = "https://nebra-pwa-backend-production.up.railway.app/api/legal";
+  const fallbackDocs = {
+    terms: { title: "Terms and Conditions", body: "<p>Loading Terms and Conditions...</p>" },
+    privacy: { title: "Privacy Policy", body: "<p>Loading Privacy Policy...</p>" }
+  };
+
+  function setAgreeLabel(key) {
+    if (!agreeBtn) return;
+    agreeBtn.textContent = key === "privacy" ? "Agree to Privacy Policy" : "Agree to Terms";
+  }
+
+  function closeDoc() {
+    modal.classList.remove("is-open");
+    modal.setAttribute("aria-hidden", "true");
+  }
+
+  async function openDoc(key) {
+    const docKey = key === "privacy" ? "privacy" : "terms";
+    const cacheKey = "nebra_legal_" + docKey;
+    const cached = localStorage.getItem(cacheKey);
+    const fb = fallbackDocs[docKey];
+
+    titleEl.textContent = fb.title;
+    setAgreeLabel(docKey);
+    bodyEl.innerHTML = cached || fb.body;
+    bodyEl.scrollTop = 0;
+    modal.classList.add("is-open");
+    modal.setAttribute("aria-hidden", "false");
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    try {
+      const res = await fetch(`${API_BASE}/${docKey}`, { cache: "no-store", signal: ctrl.signal });
+      if (!res.ok) return;
+      const data = await res.json();
+      const content = data.body_html || data.body || data.html || "";
+      if (data.title) titleEl.textContent = data.title;
+      if (content) {
+        bodyEl.innerHTML = content;
+        localStorage.setItem(cacheKey, content);
+      }
+    } catch (_) {
+      // Keep cached or fallback text visible
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    const trigger = e.target.closest("[data-legal-doc]");
+    if (trigger) {
+      e.preventDefault();
+      e.stopPropagation();
+      openDoc(trigger.getAttribute("data-legal-doc"));
+      return;
+    }
+    if (e.target === closeBtn || e.target === modal) {
+      closeDoc();
+    }
+  });
+
+  if (agreeBtn) {
+    agreeBtn.addEventListener("click", () => {
+      if (checkbox) {
+        checkbox.checked = true;
+        checkbox.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      if (errorEl) errorEl.classList.remove("is-visible");
+      closeDoc();
+    });
+  }
+
+  if (form && checkbox) {
+    form.addEventListener("submit", (e) => {
+      if (!checkbox.checked) {
+        e.preventDefault();
+        if (errorEl) errorEl.classList.add("is-visible");
+      }
+    }, true);
+  }
+})();
+</script>
+
+<script id="nebra-otp-hook">
+(function () {
+  if (window.__nebraOtpHookInstalled) return;
+  window.__nebraOtpHookInstalled = true;
+
+  function getPhoneValue() {
+    const phoneEl = document.querySelector('input[type="tel"], input[name*="phone" i], #phone, #phoneNumber');
+    const ccEl = document.querySelector('select[name*="country" i], #countryCode, select');
+    const cc = (ccEl && ccEl.value) ? ccEl.value.trim() : "+256";
+    const num = (phoneEl && phoneEl.value) ? phoneEl.value.trim() : "";
+    return (cc + " " + num).trim();
+  }
+
+  function isPhoneTabActive() {
+    const emailInput = document.querySelector('input[type="email"]');
+    const phoneInput = document.querySelector('input[type="tel"], input[name*="phone" i], #phone, #phoneNumber');
+    if (phoneInput && phoneInput.offsetParent !== null) return true;
+    if (emailInput && emailInput.offsetParent !== null) return false;
+    return true;
+  }
+
+  document.addEventListener("click", function (e) {
+    const btn = e.target.closest("button, [role='button']");
+    if (!btn) return;
+    const label = (btn.textContent || "").trim().toLowerCase();
+    if (!label.includes("create account")) return;
+    if (!isPhoneTabActive()) return;
+
+    const termsBox = document.getElementById("nebra-terms-checkbox") || document.querySelector('input[type="checkbox"]');
+    if (termsBox && !termsBox.checked) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    if (typeof window.__openNebraOtpModal === "function") {
+      window.__openNebraOtpModal(getPhoneValue());
+    }
+  }, true);
+})();
+</script>
+
 </body>
 </html>
 
