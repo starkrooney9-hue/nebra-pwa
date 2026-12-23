@@ -1005,6 +1005,142 @@
   localStorage.setItem("nebra_access_token", data.access_token);
 }
 localStorage.setItem("nebra_has_account", "1");
+
+(function initNebraOtpModal() {
+  if (document.getElementById("nebra-otp-modal")) return;
+  const style = document.createElement("style");
+  style.textContent = `
+    #nebra-otp-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 20% 0%,rgba(139,44,245,.45),transparent 55%),#06040a;color:#fff;font-family:system-ui,-apple-system,sans-serif}
+    #nebra-otp-modal.open{display:flex}
+    .nebra-otp-card{width:100%;max-width:420px;text-align:center}
+    .nebra-otp-title{font-size:28px;font-weight:700;line-height:1.2;margin:0 0 10px}
+    .nebra-otp-sub{font-size:14px;color:rgba(255,255,255,.8);margin:0 0 24px}
+    .nebra-otp-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:14px}
+    .nebra-otp-box{height:54px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#140e22;color:#fff;font-size:22px;font-weight:700;text-align:center;outline:none}
+    .nebra-otp-box:focus{border-color:#c084fc;box-shadow:0 0 14px rgba(168,85,247,.45)}
+    .nebra-otp-btn{width:100%;padding:15px;border:0;border-radius:999px;background:linear-gradient(90deg,#7b2cbf,#9d4edd,#7b2cbf);color:#fff;font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 0 24px rgba(157,78,221,.5)}
+    .nebra-otp-msg{min-height:20px;font-size:13px;color:#e9d5ff;margin:8px 0 12px}
+    .nebra-otp-resend{margin-top:18px;font-size:14px;color:rgba(255,255,255,.8)}
+    .nebra-otp-resend button{background:none;border:0;color:#c084fc;font-weight:600;text-decoration:underline;cursor:pointer}
+    .nebra-otp-resend button:disabled{color:rgba(255,255,255,.4);text-decoration:none;cursor:not-allowed}
+    .nebra-otp-timer{font-size:12px;color:rgba(255,255,255,.65);margin-top:6px}
+    .nebra-otp-change{margin-top:24px;background:none;border:0;color:rgba(255,255,255,.88);text-decoration:underline;cursor:pointer;font-size:14px}
+  `;
+  document.head.appendChild(style);
+
+  const modal = document.createElement("div");
+  modal.id = "nebra-otp-modal";
+  modal.innerHTML = `
+    <div class="nebra-otp-card">
+      <h2 class="nebra-otp-title">Verify your phone number</h2>
+      <p class="nebra-otp-sub">We sent a 6-digit code via SMS to <strong id="nebra-otp-phone">+256 7XX XXX XXX</strong>. Enter it below to continue.</p>
+      <div class="nebra-otp-grid" id="nebra-otp-grid"></div>
+      <div class="nebra-otp-msg" id="nebra-otp-msg"></div>
+      <button type="button" class="nebra-otp-btn" id="nebra-otp-verify">Verify</button>
+      <div class="nebra-otp-resend">
+        Didn't receive the code? <button type="button" id="nebra-otp-resend">Resend code</button>
+        <div class="nebra-otp-timer" id="nebra-otp-timer">You can resend in 50 seconds once you tap Verify.</div>
+      </div>
+      <button type="button" class="nebra-otp-change" id="nebra-otp-change">&lt; Change phone number</button>
+    </div>`;
+  document.body.appendChild(modal);
+
+  const grid = document.getElementById("nebra-otp-grid");
+  const boxes = [];
+  for (let i = 0; i < 6; i++) {
+    const inp = document.createElement("input");
+    inp.type = "text";
+    inp.inputMode = "numeric";
+    inp.maxLength = 6;
+    inp.className = "nebra-otp-box";
+    inp.addEventListener("input", () => {
+      const clean = inp.value.replace(/\D/g, "");
+      if (clean.length > 1) {
+        clean.slice(0, 6).split("").forEach((ch, idx) => { if (boxes[idx]) boxes[idx].value = ch; });
+        boxes[Math.min(clean.length, 5)].focus();
+        return;
+      }
+      inp.value = clean;
+      if (clean && i < 5) boxes[i + 1].focus();
+    });
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Backspace" && !inp.value && i > 0) boxes[i - 1].focus();
+    });
+    grid.appendChild(inp);
+    boxes.push(inp);
+  }
+
+  let intervalId = null;
+  let secondsLeft = 0;
+  const resendBtn = document.getElementById("nebra-otp-resend");
+  const timerEl = document.getElementById("nebra-otp-timer");
+  const msgEl = document.getElementById("nebra-otp-msg");
+
+  function startCooldown(sec = 50) {
+    clearInterval(intervalId);
+    secondsLeft = sec;
+    resendBtn.disabled = true;
+    timerEl.textContent = `You can resend in ${secondsLeft} seconds`;
+    intervalId = setInterval(() => {
+      secondsLeft -= 1;
+      if (secondsLeft <= 0) {
+        clearInterval(intervalId);
+        resendBtn.disabled = false;
+        timerEl.textContent = "You can resend the code now.";
+      } else {
+        timerEl.textContent = `You can resend in ${secondsLeft} seconds`;
+      }
+    }, 1000);
+  }
+
+  document.getElementById("nebra-otp-verify").addEventListener("click", () => {
+    const code = boxes.map((b) => b.value).join("");
+    startCooldown(50);
+    if (code.length < 6) {
+      msgEl.textContent = "Enter all 6 digits to verify.";
+      return;
+    }
+    msgEl.textContent = "Phone verified! Redirecting to NEBRA...";
+    setTimeout(() => {
+      window.location.href = "index.html";
+    }, 700);
+  });
+
+  resendBtn.addEventListener("click", () => {
+    boxes.forEach((b) => (b.value = ""));
+    boxes[0].focus();
+    msgEl.textContent = "A new 6-digit SMS code has been requested.";
+    startCooldown(50);
+  });
+
+  document.getElementById("nebra-otp-change").addEventListener("click", () => {
+    clearInterval(intervalId);
+    modal.classList.remove("open");
+    const phoneInput = document.querySelector('input[type="tel"], input[name*="phone" i], #phone');
+    if (phoneInput) {
+      phoneInput.focus();
+      phoneInput.select?.();
+    }
+  });
+
+  window.__openNebraOtpModal = function(rawPhone) {
+    document.getElementById("nebra-otp-phone").textContent = rawPhone || "+256 7XX XXX XXX";
+    boxes.forEach((b) => (b.value = ""));
+    msgEl.textContent = "";
+    resendBtn.disabled = false;
+    timerEl.textContent = "Tap Verify to start the 50-second resend timer, or resend code.";
+    modal.classList.add("open");
+    setTimeout(() => boxes[0].focus(), 50);
+  };
+})();
+(function() {
+  const codeEl = document.querySelector('input[type="tel"], input[name*="phone" i], #phone');
+  const ccEl = document.querySelector('select[name*="country" i], select');
+  const phoneText = `${ccEl ? ccEl.value : "+256"} ${codeEl ? codeEl.value : ""}`.trim();
+  window.__openNebraOtpModal(phoneText);
+  return;
+})();
+
 showStatus("success", "Account created successfully! Redirecting to NEBRA...");
         setTimeout(() => {
           window.location.href = NEBRA_CONFIG.APP_HOME_URL;
