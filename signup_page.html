@@ -1006,133 +1006,6 @@
 }
 localStorage.setItem("nebra_has_account", "1");
 
-(function initNebraOtpModal() {
-  if (document.getElementById("nebra-otp-modal")) return;
-  const style = document.createElement("style");
-  style.textContent = `
-    #nebra-otp-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 20% 0%,rgba(139,44,245,.45),transparent 55%),#06040a;color:#fff;font-family:system-ui,-apple-system,sans-serif}
-    #nebra-otp-modal.open{display:flex}
-    .nebra-otp-card{width:100%;max-width:420px;text-align:center}
-    .nebra-otp-title{font-size:28px;font-weight:700;line-height:1.2;margin:0 0 10px}
-    .nebra-otp-sub{font-size:14px;color:rgba(255,255,255,.8);margin:0 0 24px}
-    .nebra-otp-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:14px}
-    .nebra-otp-box{height:54px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#140e22;color:#fff;font-size:22px;font-weight:700;text-align:center;outline:none}
-    .nebra-otp-box:focus{border-color:#c084fc;box-shadow:0 0 14px rgba(168,85,247,.45)}
-    .nebra-otp-btn{width:100%;padding:15px;border:0;border-radius:999px;background:linear-gradient(90deg,#7b2cbf,#9d4edd,#7b2cbf);color:#fff;font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 0 24px rgba(157,78,221,.5)}
-    .nebra-otp-msg{min-height:20px;font-size:13px;color:#e9d5ff;margin:8px 0 12px}
-    .nebra-otp-resend{margin-top:18px;font-size:14px;color:rgba(255,255,255,.8)}
-    .nebra-otp-resend button{background:none;border:0;color:#c084fc;font-weight:600;text-decoration:underline;cursor:pointer}
-    .nebra-otp-resend button:disabled{color:rgba(255,255,255,.4);text-decoration:none;cursor:not-allowed}
-    .nebra-otp-timer{font-size:12px;color:rgba(255,255,255,.65);margin-top:6px}
-    .nebra-otp-change{margin-top:24px;background:none;border:0;color:rgba(255,255,255,.88);text-decoration:underline;cursor:pointer;font-size:14px}
-  `;
-  document.head.appendChild(style);
-
-  const modal = document.createElement("div");
-  modal.id = "nebra-otp-modal";
-  modal.innerHTML = `
-    <div class="nebra-otp-card">
-      <h2 class="nebra-otp-title">Verify your phone number</h2>
-      <p class="nebra-otp-sub">We sent a 6-digit code via SMS to <strong id="nebra-otp-phone">+256 7XX XXX XXX</strong>. Enter it below to continue.</p>
-      <div class="nebra-otp-grid" id="nebra-otp-grid"></div>
-      <div class="nebra-otp-msg" id="nebra-otp-msg"></div>
-      <button type="button" class="nebra-otp-btn" id="nebra-otp-verify">Verify</button>
-      <div class="nebra-otp-resend">
-        Didn't receive the code? <button type="button" id="nebra-otp-resend">Resend code</button>
-        <div class="nebra-otp-timer" id="nebra-otp-timer">You can resend in 50 seconds once you tap Verify.</div>
-      </div>
-      <button type="button" class="nebra-otp-change" id="nebra-otp-change">&lt; Change phone number</button>
-    </div>`;
-  document.body.appendChild(modal);
-
-  const grid = document.getElementById("nebra-otp-grid");
-  const boxes = [];
-  for (let i = 0; i < 6; i++) {
-    const inp = document.createElement("input");
-    inp.type = "text";
-    inp.inputMode = "numeric";
-    inp.maxLength = 6;
-    inp.className = "nebra-otp-box";
-    inp.addEventListener("input", () => {
-      const clean = inp.value.replace(/\D/g, "");
-      if (clean.length > 1) {
-        clean.slice(0, 6).split("").forEach((ch, idx) => { if (boxes[idx]) boxes[idx].value = ch; });
-        boxes[Math.min(clean.length, 5)].focus();
-        return;
-      }
-      inp.value = clean;
-      if (clean && i < 5) boxes[i + 1].focus();
-    });
-    inp.addEventListener("keydown", (e) => {
-      if (e.key === "Backspace" && !inp.value && i > 0) boxes[i - 1].focus();
-    });
-    grid.appendChild(inp);
-    boxes.push(inp);
-  }
-
-  let intervalId = null;
-  let secondsLeft = 0;
-  const resendBtn = document.getElementById("nebra-otp-resend");
-  const timerEl = document.getElementById("nebra-otp-timer");
-  const msgEl = document.getElementById("nebra-otp-msg");
-
-  function startCooldown(sec = 50) {
-    clearInterval(intervalId);
-    secondsLeft = sec;
-    resendBtn.disabled = true;
-    timerEl.textContent = `You can resend in ${secondsLeft} seconds`;
-    intervalId = setInterval(() => {
-      secondsLeft -= 1;
-      if (secondsLeft <= 0) {
-        clearInterval(intervalId);
-        resendBtn.disabled = false;
-        timerEl.textContent = "You can resend the code now.";
-      } else {
-        timerEl.textContent = `You can resend in ${secondsLeft} seconds`;
-      }
-    }, 1000);
-  }
-
-  document.getElementById("nebra-otp-verify").addEventListener("click", () => {
-    const code = boxes.map((b) => b.value).join("");
-    startCooldown(50);
-    if (code.length < 6) {
-      msgEl.textContent = "Enter all 6 digits to verify.";
-      return;
-    }
-    msgEl.textContent = "Phone verified! Redirecting to NEBRA...";
-    setTimeout(() => {
-      window.location.href = "index.html";
-    }, 700);
-  });
-
-  resendBtn.addEventListener("click", () => {
-    boxes.forEach((b) => (b.value = ""));
-    boxes[0].focus();
-    msgEl.textContent = "A new 6-digit SMS code has been requested.";
-    startCooldown(50);
-  });
-
-  document.getElementById("nebra-otp-change").addEventListener("click", () => {
-    clearInterval(intervalId);
-    modal.classList.remove("open");
-    const phoneInput = document.querySelector('input[type="tel"], input[name*="phone" i], #phone');
-    if (phoneInput) {
-      phoneInput.focus();
-      phoneInput.select?.();
-    }
-  });
-
-  window.__openNebraOtpModal = function(rawPhone) {
-    document.getElementById("nebra-otp-phone").textContent = rawPhone || "+256 7XX XXX XXX";
-    boxes.forEach((b) => (b.value = ""));
-    msgEl.textContent = "";
-    resendBtn.disabled = false;
-    timerEl.textContent = "Tap Verify to start the 50-second resend timer, or resend code.";
-    modal.classList.add("open");
-    setTimeout(() => boxes[0].focus(), 50);
-  };
-})();
 (function() {
   const codeEl = document.querySelector('input[type="tel"], input[name*="phone" i], #phone');
   const ccEl = document.querySelector('select[name*="country" i], select');
@@ -1296,6 +1169,223 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
       window.__openNebraOtpModal(getPhoneValue());
     }
   }, true);
+})();
+</script>
+
+
+<style id="nebra-otp-style">
+  #nebra-otp-modal, #nebra-otp-modal * { box-sizing: border-box !important; }
+  #nebra-otp-modal {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 2147483647 !important;
+    display: none !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    padding: 28px 18px 40px !important;
+    background: #06030c !important;
+    color: #ffffff !important;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  #nebra-otp-modal.open { display: flex !important; }
+  #nebra-otp-modal .n-rib-top {
+    position: fixed !important; top: -18px !important; left: -24px !important;
+    width: 120vw !important; max-width: 720px !important; height: 220px !important;
+    pointer-events: none !important; z-index: 0 !important;
+  }
+  #nebra-otp-modal .n-rib-bot {
+    position: fixed !important; right: -28px !important; bottom: -16px !important;
+    width: 340px !important; height: 200px !important;
+    pointer-events: none !important; z-index: 0 !important;
+  }
+  #nebra-otp-modal .n-wrap {
+    position: relative !important; z-index: 1 !important;
+    width: 100% !important; max-width: 390px !important;
+    display: flex !important; flex-direction: column !important; align-items: center !important;
+    text-align: center !important; margin: 0 auto !important;
+  }
+  #nebra-otp-modal .n-logo-svg { width: 78px !important; height: 60px !important; display: block !important; filter: drop-shadow(0 0 22px rgba(168,85,247,.65)) !important; }
+  #nebra-otp-modal .n-wordmark { margin: 2px 0 18px !important; font-size: 32px !important; font-weight: 800 !important; letter-spacing: .16em !important; color: #fff !important; line-height: 1.1 !important; }
+  #nebra-otp-modal .n-title { margin: 0 0 10px !important; font-size: 32px !important; font-weight: 700 !important; line-height: 1.15 !important; color: #fff !important; }
+  #nebra-otp-modal .n-sub { margin: 0 0 20px !important; max-width: 320px !important; font-size: 14px !important; line-height: 1.48 !important; color: rgba(255,255,255,.84) !important; }
+  #nebra-otp-modal .n-sms-ring {
+    width: 108px !important; height: 108px !important; border-radius: 999px !important;
+    background: rgba(126,34,206,.18) !important; border: 1px solid rgba(192,132,252,.25) !important;
+    display: flex !important; align-items: center !important; justify-content: center !important;
+    margin-bottom: 22px !important; box-shadow: 0 0 38px rgba(147,51,234,.25) !important;
+  }
+  #nebra-otp-modal .n-grid {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    max-width: 360px !important;
+    margin: 0 auto 10px !important;
+  }
+  #nebra-otp-modal .n-box {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 54px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 13px !important;
+    border: 1.5px solid rgba(255,255,255,.22) !important;
+    background: rgba(20,12,34,.95) !important;
+    color: #ffffff !important;
+    font-size: 22px !important;
+    font-weight: 700 !important;
+    text-align: center !important;
+    outline: none !important;
+  }
+  #nebra-otp-modal .n-box:focus { border-color: #c084fc !important; box-shadow: 0 0 14px rgba(168,85,247,.55) !important; }
+  #nebra-otp-modal .n-msg { min-height: 20px !important; font-size: 13px !important; color: #e9d5ff !important; margin: 4px 0 10px !important; }
+  #nebra-otp-modal .n-verify {
+    width: 100% !important; max-width: 360px !important; padding: 15px 20px !important;
+    border: 0 !important; border-radius: 999px !important;
+    background: linear-gradient(90deg, #6d28d9, #9333ea, #7e22ce) !important;
+    color: #fff !important; font-size: 17px !important; font-weight: 600 !important;
+    cursor: pointer !important; box-shadow: 0 0 28px rgba(147,51,234,.55) !important;
+  }
+  #nebra-otp-modal .n-resend-wrap { margin-top: 22px !important; font-size: 14px !important; color: rgba(255,255,255,.86) !important; }
+  #nebra-otp-modal .n-resend-btn { background: none !important; border: 0 !important; color: #c084fc !important; font-weight: 600 !important; text-decoration: underline !important; cursor: pointer !important; font-size: 14px !important; padding: 0 !important; }
+  #nebra-otp-modal .n-resend-btn:disabled { color: rgba(255,255,255,.42) !important; text-decoration: none !important; cursor: not-allowed !important; }
+  #nebra-otp-modal .n-timer { margin-top: 8px !important; font-size: 13px !important; color: rgba(255,255,255,.72) !important; }
+  #nebra-otp-modal .n-change { margin-top: 26px !important; background: none !important; border: 0 !important; color: rgba(255,255,255,.9) !important; text-decoration: underline !important; text-underline-offset: 4px !important; cursor: pointer !important; font-size: 15px !important; }
+</style>
+
+<div id="nebra-otp-modal" aria-modal="true" role="dialog">
+  <svg class="n-rib-top" viewBox="0 0 800 320" fill="none" aria-hidden="true">
+    <defs><linearGradient id="nTopG" x1="0" y1="0" x2="780" y2="260"><stop offset="0%" stop-color="#9333ea" stop-opacity=".92"/><stop offset="55%" stop-color="#581c87" stop-opacity=".55"/><stop offset="100%" stop-color="#06030c" stop-opacity="0"/></linearGradient></defs>
+    <path d="M-30 250 C140 90, 290 220, 480 60 C600 -35, 720 35, 840 130 L840 0 L-30 0 Z" fill="url(#nTopG)"/>
+    <path d="M-30 190 C150 45, 320 175, 530 15" stroke="#d8b4fe" stroke-opacity=".45" stroke-width="3"/>
+  </svg>
+  <svg class="n-rib-bot" viewBox="0 0 420 260" fill="none" aria-hidden="true">
+    <defs><linearGradient id="nBotG" x1="420" y1="260" x2="40" y2="20"><stop offset="0%" stop-color="#a855f7" stop-opacity=".75"/><stop offset="65%" stop-color="#4c1d95" stop-opacity=".35"/><stop offset="100%" stop-color="#06030c" stop-opacity="0"/></linearGradient></defs>
+    <path d="M440 275 C270 215, 200 115, 50 275 L440 275 Z" fill="url(#nBotG)"/>
+  </svg>
+  <div class="n-wrap">
+    <svg class="n-logo-svg" viewBox="0 0 120 90" fill="none" aria-hidden="true">
+      <defs><linearGradient id="nLogoG" x1="15" y1="75" x2="105" y2="15"><stop offset="0%" stop-color="#7e22ce"/><stop offset="55%" stop-color="#d8b4fe"/><stop offset="100%" stop-color="#a855f7"/></linearGradient></defs>
+      <path d="M22 72 V38 C22 18 54 18 62 42 L70 60 C77 75 98 68 98 48 V20" stroke="url(#nLogoG)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="n-wordmark">NEBRA</div>
+    <h2 class="n-title">Verify your phone<br>number</h2>
+    <p class="n-sub">We sent a 6-digit code via SMS to <strong id="nebra-otp-phone">+256 7XX XXX XXX</strong>. Enter it below to continue.</p>
+    <div class="n-sms-ring" aria-hidden="true">
+      <svg width="62" height="62" viewBox="0 0 64 64" fill="none">
+        <rect x="13" y="7" width="30" height="50" rx="6" stroke="#a855f7" stroke-width="3.2"/>
+        <rect x="27" y="21" width="27" height="19" rx="5" fill="#1b0e30" stroke="#c084fc" stroke-width="3"/>
+        <circle cx="34" cy="30.5" r="2" fill="#f3e8ff"/>
+        <circle cx="40.5" cy="30.5" r="2" fill="#f3e8ff"/>
+        <circle cx="47" cy="30.5" r="2" fill="#f3e8ff"/>
+      </svg>
+    </div>
+    <div class="n-grid" id="nebra-otp-grid"></div>
+    <div class="n-msg" id="nebra-otp-msg"></div>
+    <button type="button" class="n-verify" id="nebra-otp-verify">Verify</button>
+    <div class="n-resend-wrap">
+      Didn't receive the code? <button type="button" class="n-resend-btn" id="nebra-otp-resend">Resend code</button>
+      <div class="n-timer" id="nebra-otp-timer">&#9201; Tap Verify to start the 50-second timer</div>
+    </div>
+    <button type="button" class="n-change" id="nebra-otp-change">&lt; Change phone number &lt;</button>
+  </div>
+</div>
+
+<script id="nebra-otp-modal-script">
+(function () {
+  const modal = document.getElementById("nebra-otp-modal");
+  const grid = document.getElementById("nebra-otp-grid");
+  const verifyBtn = document.getElementById("nebra-otp-verify");
+  const resendBtn = document.getElementById("nebra-otp-resend");
+  const changeBtn = document.getElementById("nebra-otp-change");
+  const timerEl = document.getElementById("nebra-otp-timer");
+  const msgEl = document.getElementById("nebra-otp-msg");
+  const phoneEl = document.getElementById("nebra-otp-phone");
+  if (!modal || !grid) return;
+
+  grid.innerHTML = "";
+  const boxes = [];
+  for (let i = 0; i < 6; i++) {
+    const inp = document.createElement("input");
+    inp.type = "text";
+    inp.inputMode = "numeric";
+    inp.maxLength = 6;
+    inp.className = "n-box";
+    inp.addEventListener("input", () => {
+      const clean = inp.value.replace(/\D/g, "");
+      if (clean.length > 1) {
+        clean.slice(0, 6).split("").forEach((ch, idx) => { if (boxes[idx]) boxes[idx].value = ch; });
+        boxes[Math.min(clean.length, 5)].focus();
+        return;
+      }
+      inp.value = clean;
+      if (clean && i < 5) boxes[i + 1].focus();
+    });
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Backspace" && !inp.value && i > 0) boxes[i - 1].focus();
+    });
+    grid.appendChild(inp);
+    boxes.push(inp);
+  }
+
+  let timerId = null;
+  function startCooldown(sec) {
+    clearInterval(timerId);
+    let left = sec || 50;
+    resendBtn.disabled = true;
+    timerEl.innerHTML = "&#9201; You can resend in <strong>" + left + "</strong> seconds";
+    timerId = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(timerId);
+        resendBtn.disabled = false;
+        timerEl.innerHTML = "&#9201; You can resend the code now.";
+      } else {
+        timerEl.innerHTML = "&#9201; You can resend in <strong>" + left + "</strong> seconds";
+      }
+    }, 1000);
+  }
+
+  verifyBtn.onclick = () => {
+    startCooldown(50);
+    const code = boxes.map((b) => b.value).join("");
+    if (code.length < 6) {
+      msgEl.textContent = "Enter all 6 digits to verify.";
+      return;
+    }
+    msgEl.textContent = "Phone verified! Redirecting to NEBRA...";
+    setTimeout(() => { window.location.href = "index.html"; }, 700);
+  };
+
+  resendBtn.onclick = () => {
+    boxes.forEach((b) => { b.value = ""; });
+    boxes[0].focus();
+    msgEl.textContent = "A new 6-digit SMS code has been requested.";
+    startCooldown(50);
+  };
+
+  changeBtn.onclick = () => {
+    clearInterval(timerId);
+    modal.classList.remove("open");
+    const phoneInput = document.querySelector('input[type="tel"], input[name*="phone" i], #phone, #phoneNumber');
+    if (phoneInput) { phoneInput.focus(); phoneInput.select?.(); }
+  };
+
+  window.__openNebraOtpModal = function (rawPhone) {
+    clearInterval(timerId);
+    phoneEl.textContent = rawPhone || "+256 7XX XXX XXX";
+    boxes.forEach((b) => { b.value = ""; });
+    msgEl.textContent = "";
+    resendBtn.disabled = false;
+    timerEl.innerHTML = "&#9201; Tap Verify to start the 50-second timer";
+    modal.classList.add("open");
+    setTimeout(() => boxes[0].focus(), 60);
+  };
 })();
 </script>
 
