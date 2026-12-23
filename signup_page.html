@@ -1389,6 +1389,219 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
 })();
 </script>
 
+
+<style id="nebra-gate-style">
+  .nebra-cta-locked,
+  button[data-nebra-locked="true"] {
+    opacity: 0.38 !important;
+    filter: grayscale(0.55) saturate(0.45) !important;
+    box-shadow: none !important;
+    cursor: not-allowed !important;
+    pointer-events: auto !important;
+  }
+  .nebra-cta-ready {
+    opacity: 1 !important;
+    filter: none !important;
+    cursor: pointer !important;
+  }
+</style>
+
+<script id="nebra-gate-script">
+(function () {
+  if (window.__nebraStrictGateInstalled) return;
+  window.__nebraStrictGateInstalled = true;
+
+  let otpVerified = false;
+
+  function findCreateButton() {
+    const buttons = Array.from(document.querySelectorAll("button, [role='button'], input[type='submit']"));
+    return buttons.find((el) => {
+      if (el.closest("#nebra-otp-modal")) return false;
+      const txt = (el.textContent || el.value || "").trim().toLowerCase();
+      return txt.includes("create account");
+    }) || null;
+  }
+
+  function findTermsCheckbox() {
+    const explicit = document.getElementById("nebra-terms-checkbox");
+    if (explicit) return explicit;
+    const boxes = Array.from(document.querySelectorAll('input[type="checkbox"]'));
+    return boxes.find((cb) => !cb.closest("#nebra-otp-modal")) || null;
+  }
+
+  function findPasswordInputs() {
+    const pwInputs = Array.from(document.querySelectorAll('input[type="password"]'))
+      .filter((el) => !el.closest("#nebra-otp-modal"));
+    return {
+      pass: pwInputs[0] || null,
+      confirm: pwInputs[1] || null,
+    };
+  }
+
+  function findPhoneInput() {
+    return document.querySelector('#nebra-otp-modal ~ * input[type="tel"], input[type="tel"], input[name*="phone" i], #phone, #phoneNumber');
+  }
+
+  function isPhoneTabActive() {
+    const phoneEl = findPhoneInput();
+    const emailEl = document.querySelector('input[type="email"]');
+    if (phoneEl && phoneEl.offsetParent !== null) return true;
+    if (emailEl && emailEl.offsetParent !== null) return false;
+    return true;
+  }
+
+  function getFormState() {
+    const terms = findTermsCheckbox();
+    const { pass, confirm } = findPasswordInputs();
+    const phone = findPhoneInput();
+
+    const phoneDigits = phone ? (phone.value || "").replace(/\D/g, "") : "";
+    const phoneOk = !isPhoneTabActive() || phoneDigits.length >= 7;
+    const passVal = pass ? (pass.value || "") : "";
+    const confirmVal = confirm ? (confirm.value || "") : "";
+    const passOk = passVal.length >= 4 && (!confirm || confirmVal === passVal);
+    const termsOk = terms ? !!terms.checked : true;
+
+    return {
+      ready: phoneOk && passOk && termsOk,
+      phoneOk,
+      passOk,
+      termsOk,
+      formattedPhone: (() => {
+        const ccEl = document.querySelector('select[name*="country" i], #countryCode, select');
+        const cc = ccEl && ccEl.value ? ccEl.value.trim() : "+256";
+        return (cc + " " + (phone ? phone.value.trim() : "")).trim();
+      })(),
+    };
+  }
+
+  function syncCreateButtonState() {
+    const btn = findCreateButton();
+    if (!btn) return;
+    const state = getFormState();
+    btn.disabled = !state.ready;
+    btn.setAttribute("aria-disabled", String(!state.ready));
+    btn.setAttribute("data-nebra-locked", String(!state.ready));
+    btn.classList.toggle("nebra-cta-locked", !state.ready);
+    btn.classList.toggle("nebra-cta-ready", state.ready);
+  }
+
+  function hidePrematureSuccessBanner() {
+    if (otpVerified) return;
+    document.querySelectorAll("div, p, span").forEach((el) => {
+      if (el.closest("#nebra-otp-modal")) return;
+      if (el.children.length === 0 && /account created successfully|redirecting to nebra/i.test(el.textContent || "")) {
+        el.style.display = "none";
+      }
+    });
+  }
+
+  // Block any automatic redirect to index.html before OTP is actually verified
+  const origAssign = window.location.assign.bind(window.location);
+  const origReplace = window.location.replace.bind(window.location);
+  function guardTarget(url) {
+    if (!otpVerified && typeof url === "string" && /index\.html/i.test(url)) {
+      const state = getFormState();
+      if (typeof window.__openNebraOtpModal === "function") {
+        window.__openNebraOtpModal(state.formattedPhone);
+      }
+      return true;
+    }
+    return false;
+  }
+  try {
+    window.location.assign = function (url) { if (!guardTarget(url)) origAssign(url); };
+    window.location.replace = function (url) { if (!guardTarget(url)) origReplace(url); };
+  } catch (_) {}
+
+  // Intercept Create account click & form submit strictly
+  document.addEventListener("click", function (e) {
+    const btn = e.target.closest("button, [role='button'], input[type='submit']");
+    if (!btn || btn.closest("#nebra-otp-modal")) return;
+    const txt = (btn.textContent || btn.value || "").trim().toLowerCase();
+    if (!txt.includes("create account")) return;
+
+    const state = getFormState();
+    syncCreateButtonState();
+    if (!state.ready) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+
+    if (isPhoneTabActive()) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      otpVerified = false;
+      hidePrematureSuccessBanner();
+      if (typeof window.__openNebraOtpModal === "function") {
+        window.__openNebraOtpModal(state.formattedPhone);
+      }
+    }
+  }, true);
+
+  document.addEventListener("submit", function (e) {
+    const form = e.target;
+    if (!form || form.closest("#nebra-otp-modal")) return;
+    const state = getFormState();
+    syncCreateButtonState();
+    if (!state.ready || isPhoneTabActive()) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (state.ready && isPhoneTabActive() && typeof window.__openNebraOtpModal === "function") {
+        otpVerified = false;
+        hidePrematureSuccessBanner();
+        window.__openNebraOtpModal(state.formattedPhone);
+      }
+    }
+  }, true);
+
+  // Enforce 6-digit OTP completion inside the modal before allowing redirect
+  function wireOtpStrictVerify() {
+    const modal = document.getElementById("nebra-otp-modal");
+    const verifyBtn = document.getElementById("nebra-otp-verify");
+    const msgEl = document.getElementById("nebra-otp-msg");
+    if (!modal || !verifyBtn || verifyBtn.dataset.strictWired) return;
+    verifyBtn.dataset.strictWired = "1";
+
+    verifyBtn.addEventListener("click", function (e) {
+      const boxes = Array.from(modal.querySelectorAll("input.n-box, .nebra-otp-box"));
+      const code = boxes.map((b) => (b.value || "").replace(/\D/g, "")).join("");
+      if (code.length < 6) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        otpVerified = false;
+        if (msgEl) msgEl.textContent = "Enter all 6 digits first to verify your account.";
+        return;
+      }
+      otpVerified = true;
+    }, true);
+  }
+
+  ["input", "change", "keyup"].forEach((evt) => {
+    document.addEventListener(evt, () => {
+      syncCreateButtonState();
+      hidePrematureSuccessBanner();
+    }, true);
+  });
+
+  const obs = new MutationObserver(() => {
+    syncCreateButtonState();
+    hidePrematureSuccessBanner();
+    wireOtpStrictVerify();
+  });
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+
+  window.addEventListener("DOMContentLoaded", () => {
+    syncCreateButtonState();
+    hidePrematureSuccessBanner();
+    wireOtpStrictVerify();
+  });
+  syncCreateButtonState();
+  wireOtpStrictVerify();
+})();
+</script>
+
 </body>
 </html>
 
