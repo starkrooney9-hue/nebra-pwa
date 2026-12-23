@@ -274,6 +274,10 @@ if ("serviceWorker" in navigator) {
       openWs("Remote", (body) => {
         body.innerHTML = `<div class="nebra-ws-card"><strong>Backend Status</strong><p>Configure your Railway API base URL in <code>nebra-integration.js</code>.</p></div>`;
       });
+    } else if (target === "profile") {
+      openWs("Profile", (body) => {
+        body.innerHTML = `<div class="nebra-ws-card"><strong>Nebra Account</strong><p>Local PWA profile · Preferences saved in <code>nebra_prefs_v1</code>.</p></div>`;
+      });
     } else if (target === "explore") {
       openWs("Explore", (body) => {
         body.innerHTML = `<div class="nebra-ws-card"><strong>Quick Prompts</strong><p>Try: "Summarize today's notes" or "Draft a release checklist".</p></div>`;
