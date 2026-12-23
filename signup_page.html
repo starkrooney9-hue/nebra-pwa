@@ -460,6 +460,106 @@
       }
     }
   </style>
+<style id="nebra-terms-style">
+  .nebra-terms-wrap {
+    margin: 14px 0 18px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(168, 85, 247, 0.25);
+  }
+  .nebra-terms-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+    color: #e5e7eb;
+    font-size: 14px;
+    line-height: 1.45;
+    user-select: none;
+  }
+  .nebra-terms-check {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(255, 255, 255, 0.35);
+    background: rgba(15, 15, 22, 0.9);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .nebra-terms-check:checked {
+    border-color: #9333ea;
+    background: #7e22ce;
+  }
+  .nebra-terms-check:checked::after {
+    content: "✓";
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .nebra-terms-link {
+    color: #60a5fa;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+  }
+  .nebra-terms-error {
+    display: none;
+    margin-top: 8px;
+    color: #f87171;
+    font-size: 12.5px;
+  }
+  .nebra-terms-error.is-visible { display: block; }
+  .nebra-legal-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.72);
+  }
+  .nebra-legal-modal.is-open { display: flex; }
+  .nebra-legal-card {
+    width: 100%;
+    max-width: 480px;
+    max-height: 78vh;
+    overflow-y: auto;
+    border-radius: 18px;
+    padding: 20px;
+    background: #14121d;
+    border: 1px solid rgba(168, 85, 247, 0.35);
+    color: #f3f4f6;
+  }
+  .nebra-legal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .nebra-legal-head h3 { margin: 0; font-size: 17px; }
+  .nebra-legal-close {
+    border: 1px solid rgba(255,255,255,0.2);
+    background: #221f33;
+    color: #fff;
+    border-radius: 999px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+</style>
 </head>
 <body>
   <!-- Ambient Neon Glows -->
@@ -666,7 +766,21 @@
       </div>
 
       <!-- Create Account Button -->
-      <button type="submit" class="submit-btn" id="submitBtn">
+      <div class="nebra-terms-wrap" id="nebraTermsWrap">
+  <label class="nebra-terms-label" for="agreeTerms">
+    <input type="checkbox" class="nebra-terms-check" id="agreeTerms" name="agreeTerms" required />
+    <span>
+      I have read and agree to the
+      <button type="button" class="nebra-terms-link" data-legal-doc="terms">Terms and Conditions</button>
+      and
+      <button type="button" class="nebra-terms-link" data-legal-doc="privacy">Privacy Policy</button>.
+    </span>
+  </label>
+  <div class="nebra-terms-error" id="nebraTermsError" role="alert">
+    Please agree to the Terms and Conditions and Privacy Policy to continue.
+  </div>
+</div>
+<button type="submit" class="submit-btn" id="submitBtn">
         <span class="spinner" aria-hidden="true"></span>
         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path>
@@ -931,6 +1045,81 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
       }
     });
   </script>
+<div class="nebra-legal-modal" id="nebraLegalModal" aria-hidden="true">
+  <div class="nebra-legal-card" role="dialog" aria-modal="true" aria-labelledby="nebraLegalTitle">
+    <div class="nebra-legal-head">
+      <h3 id="nebraLegalTitle">Terms and Conditions</h3>
+      <button type="button" class="nebra-legal-close" id="nebraLegalClose">Close</button>
+    </div>
+    <div id="nebraLegalBody" style="font-size:14px;line-height:1.55;color:#d1d5db;"></div>
+  </div>
+</div>
+
+<script id="nebra-terms-guard">
+(function () {
+  const form = document.getElementById("signupForm");
+  const checkbox = document.getElementById("agreeTerms");
+  const errorEl = document.getElementById("nebraTermsError");
+  const modal = document.getElementById("nebraLegalModal");
+  const titleEl = document.getElementById("nebraLegalTitle");
+  const bodyEl = document.getElementById("nebraLegalBody");
+  const closeBtn = document.getElementById("nebraLegalClose");
+  if (!form || !checkbox) return;
+
+  const docs = {
+    terms: {
+      title: "Terms and Conditions",
+      body: "<p>By creating a Nebra account, you agree to use the service lawfully, protect your account credentials, and avoid automated abuse or unauthorized access.</p>"
+    },
+    privacy: {
+      title: "Privacy Policy",
+      body: "<p>Nebra processes your sign-up details and session preferences solely to authenticate your account and deliver requested features. Review your backend retention settings before production launch.</p>"
+    }
+  };
+
+  function openDoc(key) {
+    const doc = docs[key] || docs.terms;
+    if (titleEl) titleEl.textContent = doc.title;
+    if (bodyEl) bodyEl.innerHTML = doc.body;
+    if (modal) {
+      modal.classList.add("is-open");
+      modal.setAttribute("aria-hidden", "false");
+    }
+  }
+
+  function closeDoc() {
+    if (!modal) return;
+    modal.classList.remove("is-open");
+    modal.setAttribute("aria-hidden", "true");
+  }
+
+  document.addEventListener("click", (e) => {
+    const trigger = e.target.closest("[data-legal-doc]");
+    if (trigger) {
+      e.preventDefault();
+      openDoc(trigger.getAttribute("data-legal-doc"));
+      return;
+    }
+    if (e.target === closeBtn || e.target === modal) {
+      closeDoc();
+    }
+  });
+
+  checkbox.addEventListener("change", () => {
+    if (checkbox.checked && errorEl) errorEl.classList.remove("is-visible");
+  });
+
+  form.addEventListener("submit", (e) => {
+    if (!checkbox.checked) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+      if (errorEl) errorEl.classList.add("is-visible");
+      checkbox.focus();
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
 
