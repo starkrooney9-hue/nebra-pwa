@@ -44,28 +44,28 @@ async function handleSend() {
 
   const aiDiv = appendMessage("...", "ai");
 
-try {
-  let streamed = false;
-  let finalText = "";
-  if (typeof window.nebraSendChat === "function") {
-    const __r = await window.nebraSendChat(text, activeConversationId);
-    if (__r && typeof __r === "object") {
-      finalText = __r.reply ?? __r.response ?? __r.content ?? __r.message ?? "";
-      if (finalText) {
-        aiDiv.textContent = finalText;
-        chatArea.scrollTop = chatArea.scrollHeight;
-        streamed = true;
+  try {
+    let streamed = false;
+    let finalText = "";
+    if (window.nebra && typeof window.nebra.streamMessage === "function") {
+      try {
+        await window.nebra.streamMessage({
+          content: text,
+          conversationId: activeConversationId,
+          onToken: (_chunk, fullText) => {
+            if (!streamed) {
+              aiDiv.textContent = "";
+              streamed = true;
+            }
+            finalText = fullText || "";
+            aiDiv.textContent = finalText;
+            chatArea.scrollTop = chatArea.scrollHeight;
+          },
+        });
+      } catch (_streamErr) {
+        streamed = false;
       }
-    } else if (typeof __r === "string" && __r.trim()) {
-      finalText = __r;
-      aiDiv.textContent = finalText;
-      chatArea.scrollTop = chatArea.scrollHeight;
-      streamed = true;
     }
-  }
-} catch (_sendErr) {
-  streamed = false;
-}
     if (!streamed) {
       const data = await (typeof window.nebraSendChat === "function"
         ? window.nebraSendChat(text, activeConversationId)
@@ -949,31 +949,4 @@ if ("serviceWorker" in navigator) {
     bindLogin();
   }
   setTimeout(bindLogin, 300);
-})();
-
-/* NEBRA_SEND_GUARD_V1 */
-(function () {
-  window.addEventListener("error", (ev) => {
-    const box = document.getElementById("messages-container");
-    if (box && ev && ev.message) {
-      const d = document.createElement("div");
-      d.className = "message ai";
-      d.textContent = "JS Error: " + ev.message;
-      box.appendChild(d);
-    }
-  });
-  document.addEventListener("click", (ev) => {
-    const btn = ev.target && ev.target.closest ? ev.target.closest("#send-btn, .send-btn") : null;
-    if (!btn) return;
-    const inp = document.getElementById("message-input");
-    const box = document.getElementById("messages-container");
-    if (!inp || !box) return;
-    const txt = (inp.value || "").trim();
-    if (!txt) return;
-    setTimeout(() => {
-      if (inp.value && inp.value.trim() === txt && typeof handleSend === "function") {
-        try { handleSend(); } catch (_e) {}
-      }
-    }, 60);
-  }, false);
 })();
