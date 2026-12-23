@@ -560,3 +560,242 @@ if ("serviceWorker" in navigator) {
   syncAuthGate();
   renderChats();
 })();
+
+/* NEBRA_DEDICATED_V3_LOADED */
+
+/* NEBRA_DEDICATED_VIEWS_V3 */
+(function(){
+  const S_KEY = "nebra_sessions_v1";
+  const P_KEY = "nebra_prefs_v1";
+  const A_KEY = "nebra_auth_v1";
+  const IMG_KEY = "nebra_images_v1";
+  const PRJ_KEY = "nebra_projects_v1";
+
+  const drawer = document.getElementById("nebra-drawer");
+  const backdrop = document.getElementById("nebra-drawer-backdrop");
+  const wsModal = document.getElementById("nebra-workspace-modal");
+  const wsBackdrop = document.getElementById("nebra-workspace-backdrop");
+  const wsTitle = document.getElementById("nebra-ws-title");
+  const wsBody = document.getElementById("nebra-ws-body");
+  const wsFooter = document.getElementById("nebra-ws-footer");
+  const wsClose = document.getElementById("nebra-ws-close");
+  if (!drawer || !wsModal) return;
+
+  const readJson = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(fb)); } catch { return fb; } };
+  const writeJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const esc = (s) => String(s || "").replace(/[<>&"]/g, (c) => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;", '"':"&quot;" }[c]));
+
+  const setDrawer = (open) => {
+    drawer.classList.toggle("is-open", open);
+    drawer.setAttribute("aria-hidden", String(!open));
+    if (backdrop) backdrop.hidden = !open;
+  };
+  const closeWs = () => {
+    wsModal.classList.remove("is-open");
+    wsModal.setAttribute("aria-hidden", "true");
+    if (wsBackdrop) wsBackdrop.hidden = true;
+    if (wsFooter) { wsFooter.hidden = true; wsFooter.innerHTML = ""; }
+  };
+  const openView = (title, renderBody, renderFooter) => {
+    setDrawer(false);
+    if (wsTitle) wsTitle.textContent = title;
+    if (wsBody) { wsBody.innerHTML = ""; renderBody(wsBody); }
+    if (wsFooter) {
+      wsFooter.innerHTML = "";
+      if (renderFooter) { renderFooter(wsFooter); wsFooter.hidden = false; }
+      else { wsFooter.hidden = true; }
+    }
+    if (wsBackdrop) wsBackdrop.hidden = false;
+    wsModal.classList.add("is-open");
+    wsModal.setAttribute("aria-hidden", "false");
+  };
+
+  const focusChat = () => {
+    closeWs();
+    setDrawer(false);
+    const inp = document.querySelector("textarea, input[type='text']:not(.nebra-ws-input)");
+    if (inp) inp.focus();
+  };
+
+  const renderView = (key) => {
+    if (key === "chat") return focusChat();
+
+    if (key === "images" || key === "new-image") {
+      return openView("Images", (body) => {
+        const imgs = readJson(IMG_KEY, []);
+        body.innerHTML = `
+          <div class="nebra-ws-card">
+            <strong>Add or Capture Photo</strong>
+            <div class="nebra-row-actions">
+              <label class="nebra-ws-btn" style="cursor:pointer">Choose Photo<input id="nv-pick" type="file" accept="image/*" hidden></label>
+              <label class="nebra-ws-btn-sec" style="cursor:pointer">Take Photo<input id="nv-cam" type="file" accept="image/*" capture="environment" hidden></label>
+            </div>
+            <div id="nv-prev" style="margin-top:12px"></div>
+          </div>
+          <div class="nebra-ws-card"><strong>Saved Images (${imgs.length})</strong><div id="nv-list" style="margin-top:8px"></div></div>
+        `;
+        const drawList = () => {
+          const cur = readJson(IMG_KEY, []);
+          body.querySelector("#nv-list").innerHTML = cur.length
+            ? cur.slice(0, 10).map((x) => `<div>• ${esc(x.name)} (${esc(x.source)})</div>`).join("")
+            : "<div>No photos added yet.</div>";
+        };
+        const onFile = (file, source) => {
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const dataUrl = String(reader.result || "");
+            const cur = [{ name: file.name, source, dataUrl, at: Date.now() }, ...readJson(IMG_KEY, [])].slice(0, 8);
+            writeJson(IMG_KEY, cur);
+            body.querySelector("#nv-prev").innerHTML = `<img class="nebra-ws-preview" src="${dataUrl}" alt="${esc(file.name)}"><div class="nebra-row-actions"><button id="nv-attach" class="nebra-ws-btn" type="button">Use in Chat</button></div>`;
+            body.querySelector("#nv-attach").onclick = () => {
+              const inp = document.querySelector("textarea, input[type='text']:not(.nebra-ws-input)");
+              if (inp) { inp.value = (inp.value ? inp.value + " " : "") + `[Image: ${file.name}]`; }
+              focusChat();
+            };
+            drawList();
+          };
+          reader.readAsDataURL(file);
+        };
+        body.querySelector("#nv-pick").addEventListener("change", (e) => onFile(e.target.files[0], "Gallery"));
+        body.querySelector("#nv-cam").addEventListener("change", (e) => onFile(e.target.files[0], "Camera"));
+        drawList();
+      });
+    }
+
+    if (key === "library") {
+      return openView("Library", (body) => {
+        const sessions = readJson(S_KEY, []);
+        const imgs = readJson(IMG_KEY, []);
+        body.innerHTML = `<div class="nebra-ws-card"><strong>${sessions.length} Chats · ${imgs.length} Images</strong></div>` +
+          sessions.map((s) => `<div class="nebra-ws-card"><strong>${esc(s.title || "Session")}</strong><div>${(s.messages || []).length} messages</div></div>`).join("");
+      });
+    }
+
+    if (key === "customize") {
+      const prefs = readJson(P_KEY, { tone: "Concise", language: "English" });
+      return openView("Customize", (body) => {
+        body.innerHTML = `
+          <div class="nebra-ws-card">
+            <label>Response Tone</label><input id="nv-tone" class="nebra-ws-input" value="${esc(prefs.tone)}"><br><br>
+            <label>Language</label><input id="nv-lang" class="nebra-ws-input" value="${esc(prefs.language)}"><br><br>
+            <button id="nv-save-prefs" class="nebra-ws-btn" type="button">Save Settings</button>
+            <span id="nv-prefs-msg" style="margin-left:10px"></span>
+          </div>`;
+        body.querySelector("#nv-save-prefs").onclick = () => {
+          writeJson(P_KEY, {
+            tone: (body.querySelector("#nv-tone").value || "").trim() || "Concise",
+            language: (body.querySelector("#nv-lang").value || "").trim() || "English"
+          });
+          body.querySelector("#nv-prefs-msg").textContent = "Saved";
+        };
+      });
+    }
+
+    if (key === "projects") {
+      return openView("Projects", (body) => {
+        const list = readJson(PRJ_KEY, [{ id: "p1", name: "Nebra PWA", note: "Frontend on Vercel, API on Railway" }]);
+        body.innerHTML = `
+          <div class="nebra-ws-card">
+            <input id="nv-prj-name" class="nebra-ws-input" placeholder="New project name"><br><br>
+            <button id="nv-prj-add" class="nebra-ws-btn" type="button">Create Project</button>
+          </div>
+          <div id="nv-prj-list">${list.map((p) => `<div class="nebra-ws-card"><strong>${esc(p.name)}</strong><div>${esc(p.note || "")}</div></div>`).join("")}</div>`;
+        body.querySelector("#nv-prj-add").onclick = () => {
+          const nm = (body.querySelector("#nv-prj-name").value || "").trim();
+          if (!nm) return;
+          const next = [{ id: "p_" + Date.now(), name: nm, note: "Active project" }, ...readJson(PRJ_KEY, [])];
+          writeJson(PRJ_KEY, next);
+          renderView("projects");
+        };
+      });
+    }
+
+    if (key === "remote") {
+      return openView("Remote", (body) => {
+        body.innerHTML = `<div class="nebra-ws-card"><strong>Railway Backend</strong><p>Endpoints: <code>/api/images/*</code> and chat API.</p><button id="nv-back-chat" class="nebra-ws-btn-sec" type="button">Back to Chat</button></div>`;
+        body.querySelector("#nv-back-chat").onclick = focusChat;
+      });
+    }
+
+    if (key === "explore") {
+      const prompts = ["Summarize my notes", "Build a release checklist", "Explain this circuit"];
+      return openView("Explore", (body) => {
+        body.innerHTML = prompts.map((p) => `<button type="button" class="nebra-ws-card nv-p" style="width:100%;text-align:left;color:#fff;cursor:pointer">${esc(p)}</button>`).join("");
+        body.querySelectorAll(".nv-p").forEach((b) => {
+          b.onclick = () => {
+            const inp = document.querySelector("textarea, input[type='text']:not(.nebra-ws-input)");
+            if (inp) inp.value = b.textContent.trim();
+            focusChat();
+          };
+        });
+      });
+    }
+
+    if (key === "profile") {
+      const auth = readJson(A_KEY, { signedIn: true, name: "Nebra User", avatar: "" });
+      return openView("Profile", (body) => {
+        body.innerHTML = `
+          <div class="nebra-ws-card" style="display:flex;align-items:center;gap:14px">
+            <img id="nv-av-img" class="nebra-avatar-preview" src="${esc(auth.avatar || "")}" alt="Profile">
+            <div class="nebra-row-actions">
+              <label class="nebra-ws-btn-sec" style="cursor:pointer">Change Photo<input id="nv-av-file" type="file" accept="image/*" hidden></label>
+            </div>
+          </div>
+          <div class="nebra-ws-card">
+            <label>Display Name</label><input id="nv-prof-name" class="nebra-ws-input" value="${esc(auth.name || "Nebra User")}"><br><br>
+            <button id="nv-prof-save" class="nebra-ws-btn" type="button">Save Profile</button>
+            <span id="nv-prof-msg" style="margin-left:10px"></span>
+          </div>`;
+        let draftAvatar = auth.avatar || "";
+        body.querySelector("#nv-av-file").addEventListener("change", (ev) => {
+          const f = ev.target.files && ev.target.files[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            draftAvatar = String(r.result || "");
+            body.querySelector("#nv-av-img").src = draftAvatar;
+          };
+          r.readAsDataURL(f);
+        });
+        body.querySelector("#nv-prof-save").onclick = () => {
+          const nm = (body.querySelector("#nv-prof-name").value || "").trim() || "Nebra User";
+          writeJson(A_KEY, { signedIn: true, name: nm, avatar: draftAvatar, updatedAt: Date.now() });
+          body.querySelector("#nv-prof-msg").textContent = "Saved";
+        };
+      }, (footer) => {
+        footer.innerHTML = `<button id="nv-logout" class="nebra-ws-logout" type="button">Logout</button>`;
+        footer.querySelector("#nv-logout").onclick = () => {
+          const cur = readJson(A_KEY, { name: "Nebra User", avatar: "" });
+          writeJson(A_KEY, { signedIn: false, name: cur.name || "Nebra User", avatar: cur.avatar || "", loggedOutAt: Date.now() });
+          closeWs();
+          const gate = document.getElementById("nebra-auth-gate");
+          if (gate) gate.classList.add("is-open");
+        };
+      });
+    }
+  };
+
+  if (wsClose) wsClose.addEventListener("click", closeWs);
+  if (wsBackdrop) wsBackdrop.addEventListener("click", closeWs);
+
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-nebra-nav], [data-nebra-action], .nebra-profile-btn, .nebra-chat-cta, #nebra-drawer nav button, #nebra-drawer nav a");
+    if (!el || (wsModal && wsModal.contains(el))) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const attr = el.getAttribute("data-nebra-nav") || el.getAttribute("data-nebra-action") || "";
+    const txt = (el.textContent || "").toLowerCase();
+    const key = attr
+      || (el.classList.contains("nebra-profile-btn") ? "profile" : "")
+      || (txt.includes("+ new") ? "new-image" : "")
+      || (txt.includes("image") ? "images" : "")
+      || (txt.includes("library") ? "library" : "")
+      || (txt.includes("customize") ? "customize" : "")
+      || (txt.includes("project") ? "projects" : "")
+      || (txt.includes("remote") ? "remote" : "")
+      || (txt.includes("explore") ? "explore" : "")
+      || (txt.includes("chat") ? "chat" : "");
+    if (key) renderView(key);
+  }, true);
+})();
