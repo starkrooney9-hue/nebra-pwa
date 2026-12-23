@@ -521,44 +521,15 @@
     font-size: 12.5px;
   }
   .nebra-terms-error.is-visible { display: block; }
-  .nebra-legal-modal {
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    background: rgba(0, 0, 0, 0.72);
-  }
-  .nebra-legal-modal.is-open { display: flex; }
-  .nebra-legal-card {
-    width: 100%;
-    max-width: 480px;
-    max-height: 78vh;
-    overflow-y: auto;
-    border-radius: 18px;
-    padding: 20px;
-    background: #14121d;
-    border: 1px solid rgba(168, 85, 247, 0.35);
-    color: #f3f4f6;
-  }
-  .nebra-legal-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
-  .nebra-legal-head h3 { margin: 0; font-size: 17px; }
-  .nebra-legal-close {
-    border: 1px solid rgba(255,255,255,0.2);
-    background: #221f33;
-    color: #fff;
-    border-radius: 999px;
-    padding: 6px 12px;
-    cursor: pointer;
-  }
+  .nebra-legal-modal { position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,0.78); }
+.nebra-legal-modal.is-open { display: flex; }
+.nebra-legal-card { width: 100%; max-width: 480px; max-height: 84vh; display: flex; flex-direction: column; border-radius: 18px; background: #0b0f0d; border: 1px solid rgba(255,255,255,0.14); color: #e5e7eb; overflow: hidden; }
+.nebra-legal-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.1); background: #06281e; }
+.nebra-legal-close { border: 0; background: transparent; color: #a7f3d0; font-size: 15px; font-weight: 600; padding: 4px 6px; cursor: pointer; }
+.nebra-legal-head h3 { margin: 0; font-size: 16px; color: #f9fafb; flex: 1; text-align: center; padding-right: 36px; }
+#nebraLegalBody { padding: 16px; overflow-y: auto; flex: 1; font-size: 14px; line-height: 1.6; color: #d1d5db; }
+.nebra-legal-foot { padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.1); background: #0b0f0d; }
+.nebra-legal-agree { width: 100%; padding: 12px 16px; border: 0; border-radius: 12px; background: #0f5132; color: #ecfdf5; font-size: 15px; font-weight: 600; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -1051,7 +1022,8 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
       <h3 id="nebraLegalTitle">Terms and Conditions</h3>
       <button type="button" class="nebra-legal-close" id="nebraLegalClose">Close</button>
     </div>
-    <div id="nebraLegalBody" style="font-size:14px;line-height:1.55;color:#d1d5db;"></div>
+    <div id="nebraLegalBody"></div>
+      <div class="nebra-legal-foot"><button type="button" class="nebra-legal-agree" id="nebraLegalAgree">Agree to Terms</button></div>
   </div>
 </div>
 
@@ -1064,47 +1036,90 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
   const titleEl = document.getElementById("nebraLegalTitle");
   const bodyEl = document.getElementById("nebraLegalBody");
   const closeBtn = document.getElementById("nebraLegalClose");
-  if (!form || !checkbox) return;
+  const agreeBtn = document.getElementById("nebraLegalAgree");
+  if (!modal || !titleEl || !bodyEl) return;
 
-  const docs = {
-    terms: {
-      title: "Terms and Conditions",
-      body: "<p>By creating a Nebra account, you agree to use the service lawfully, protect your account credentials, and avoid automated abuse or unauthorized access.</p>"
-    },
-    privacy: {
-      title: "Privacy Policy",
-      body: "<p>Nebra processes your sign-up details and session preferences solely to authenticate your account and deliver requested features. Review your backend retention settings before production launch.</p>"
-    }
+  const API_BASE = "https://nebra-pwa-backend-production.up.railway.app/api/legal";
+  const fallbackDocs = {
+    terms: { title: "Terms and Conditions", body: "<p>Loading Terms and Conditions...</p>" },
+    privacy: { title: "Privacy Policy", body: "<p>Loading Privacy Policy...</p>" }
   };
 
-  const LEGAL_API = "https://nebra-pwa-backend-production.up.railway.app/api/legal";
+  function setAgreeLabel(key) {
+    if (!agreeBtn) return;
+    agreeBtn.textContent = key === "privacy" ? "Agree to Privacy Policy" : "Agree to Terms";
+  }
 
-async function openDoc(key) {
-      const docKey = key === "privacy" ? "privacy" : "terms";
-      const fallback = docs[docKey] || docs.terms;
-      titleEl.textContent = fallback.title;
-      bodyEl.innerHTML = "<p>Loading...</p>";
-      modal.classList.add("is-open");
-      modal.setAttribute("aria-hidden", "false");
-      modal.scrollTop = 0;
-      if (bodyEl.parentElement) bodyEl.parentElement.scrollTop = 0;
+  function closeDoc() {
+    modal.classList.remove("is-open");
+    modal.setAttribute("aria-hidden", "true");
+  }
 
-      try {
-        const res = await fetch(`${LEGAL_API}/${docKey}`, { cache: "no-store" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        titleEl.textContent = data.title || fallback.title;
-        bodyEl.innerHTML = data.body || fallback.body;
-      } catch (_) {
-        titleEl.textContent = fallback.title;
-        bodyEl.innerHTML = fallback.body;
+  async function openDoc(key) {
+    const docKey = key === "privacy" ? "privacy" : "terms";
+    const cacheKey = "nebra_legal_" + docKey;
+    const cached = localStorage.getItem(cacheKey);
+    const fb = fallbackDocs[docKey];
+
+    titleEl.textContent = fb.title;
+    setAgreeLabel(docKey);
+    bodyEl.innerHTML = cached || fb.body;
+    bodyEl.scrollTop = 0;
+    modal.classList.add("is-open");
+    modal.setAttribute("aria-hidden", "false");
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    try {
+      const res = await fetch(`${API_BASE}/${docKey}`, { cache: "no-store", signal: ctrl.signal });
+      if (!res.ok) return;
+      const data = await res.json();
+      const content = data.body_html || data.body || data.html || "";
+      if (data.title) titleEl.textContent = data.title;
+      if (content) {
+        bodyEl.innerHTML = content;
+        localStorage.setItem(cacheKey, content);
       }
+    } catch (_) {
+      // Keep cached or fallback text visible
+    } finally {
+      clearTimeout(timer);
     }
+  }
 
-    function closeDoc() {
-      modal.classList.remove("is-open");
-      modal.setAttribute("aria-hidden", "true");
-    })();
+  document.addEventListener("click", (e) => {
+    const trigger = e.target.closest("[data-legal-doc]");
+    if (trigger) {
+      e.preventDefault();
+      e.stopPropagation();
+      openDoc(trigger.getAttribute("data-legal-doc"));
+      return;
+    }
+    if (e.target === closeBtn || e.target === modal) {
+      closeDoc();
+    }
+  });
+
+  if (agreeBtn) {
+    agreeBtn.addEventListener("click", () => {
+      if (checkbox) {
+        checkbox.checked = true;
+        checkbox.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      if (errorEl) errorEl.classList.remove("is-visible");
+      closeDoc();
+    });
+  }
+
+  if (form && checkbox) {
+    form.addEventListener("submit", (e) => {
+      if (!checkbox.checked) {
+        e.preventDefault();
+        if (errorEl) errorEl.classList.add("is-visible");
+      }
+    }, true);
+  }
+})();
 </script>
 </body>
 </html>
