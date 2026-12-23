@@ -47,16 +47,7 @@ async function handleSend() {
   try {
     let streamed = false;
     let finalText = "";
-    if (window.nebra && typeof window.nebra.streamMessage === "function") {
-      try {
-        await window.nebra.streamMessage({
-          content: text,
-          conversationId: activeConversationId,
-          onToken: (_chunk, fullText) => {
-            if (!streamed) {
-              aiDiv.textContent = "";
-              streamed = true;
-            }
+    if (typeof window.nebraSendChat === "function") { const __r = await window.nebraSendChat(text, activeConversationId); if (__r && typeof __r === "object") { const __t = __r.reply ?? __r.response ?? __r.content ?? __r.message ?? ""; if (__t) { appendMessage("assistant", __t); return; } } }
             finalText = fullText || "";
             aiDiv.textContent = finalText;
             chatArea.scrollTop = chatArea.scrollHeight;

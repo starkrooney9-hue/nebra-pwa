@@ -344,7 +344,7 @@ export class NebraClient {
     onToken = null,
     signal = undefined,
   }) {
-    const url = this.buildUrl("chatStream");
+    const url = this.buildUrl("chat");
     const headers = new Headers({ "Content-Type": "application/json" });
     const token = this.getAccessToken();
     if (token) headers.set("Authorization", `Bearer ${token}`);
