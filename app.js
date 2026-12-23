@@ -854,3 +854,99 @@ if ("serviceWorker" in navigator) {
     return data;
   };
 })();
+
+/* NEBRA_RENDER_LOGIN_BRIDGE_V1 */
+(function() {
+  const API_BASE = window.NEBRA_API_BASE || "https://nebra-pwa-backend.onrender.com/api";
+  function bindLogin() {
+    const btn = document.getElementById("nebra-login-btn");
+    const gate = document.getElementById("nebra-auth-gate");
+    if (!btn || !gate || btn.dataset.nebraAuthBound) return;
+    btn.dataset.nebraAuthBound = "1";
+
+    const box = btn.parentElement || gate;
+    if (!document.getElementById("nebra-login-email")) {
+      const email = document.createElement("input");
+      email.id = "nebra-login-email";
+      email.type = "email";
+      email.className = "nebra-ws-input";
+      email.placeholder = "Email";
+      email.autocomplete = "email";
+
+      const pass = document.createElement("input");
+      pass.id = "nebra-login-password";
+      pass.type = "password";
+      pass.className = "nebra-ws-input";
+      pass.placeholder = "Password";
+      pass.autocomplete = "current-password";
+
+      const status = document.createElement("div");
+      status.id = "nebra-login-status";
+      status.style.marginTop = "8px";
+      status.style.fontSize = "0.9rem";
+
+      btn.insertAdjacentElement("beforebegin", email);
+      btn.insertAdjacentElement("beforebegin", pass);
+      btn.insertAdjacentElement("afterend", status);
+    }
+
+    btn.addEventListener("click", async (ev) => {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      const emailEl = document.getElementById("nebra-login-email");
+      const passEl = document.getElementById("nebra-login-password");
+      const statusEl = document.getElementById("nebra-login-status");
+      const email = (emailEl && emailEl.value || "").trim();
+      const password = (passEl && passEl.value || "").trim();
+      if (!email || !password) {
+        if (statusEl) statusEl.textContent = "Enter both email and password.";
+        return;
+      }
+      btn.disabled = true;
+      if (statusEl) statusEl.textContent = "Signing in...";
+      try {
+        let res = await fetch(API_BASE + "/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        let data = await res.json().catch(() => ({}));
+        if (res.status === 404 || res.status === 401) {
+          const nameEl = document.getElementById("nebra-login-name");
+          const displayName = (nameEl && nameEl.value || "").trim() || email.split("@")[0];
+          const regRes = await fetch(API_BASE + "/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password, name: displayName }),
+          });
+          const regData = await regRes.json().catch(() => ({}));
+          if (regRes.ok) {
+            res = regRes;
+            data = regData;
+          }
+        }
+        if (!res.ok) throw new Error(data.detail || data.message || ("HTTP " + res.status));
+        const access = data.access_token || data.token || (data.data && data.data.access_token) || "";
+        const refresh = data.refresh_token || (data.data && data.data.refresh_token) || "";
+        if (!access) throw new Error("No access_token returned by server.");
+        localStorage.setItem("nebra_access_token", access);
+        localStorage.setItem("access_token", access);
+        if (refresh) localStorage.setItem("nebra_refresh_token", refresh);
+        localStorage.setItem("nebra_has_account", "1");
+        localStorage.setItem("nebra_auth_v1", JSON.stringify({ signedIn: true, email, name: (data.user && data.user.name) || email.split("@")[0] }));
+        gate.classList.remove("is-open");
+        if (statusEl) statusEl.textContent = "Signed in.";
+      } catch (err) {
+        if (statusEl) statusEl.textContent = "Auth failed: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }, true);
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindLogin);
+  } else {
+    bindLogin();
+  }
+  setTimeout(bindLogin, 300);
+})();
