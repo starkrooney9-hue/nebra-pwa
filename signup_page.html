@@ -1390,16 +1390,21 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
 </script>
 
 
+
+
+
+
+
 <style id="nebra-gate-style">
   .nebra-cta-locked,
   button[data-nebra-locked="true"] {
-    opacity: 0.38 !important;
-    filter: grayscale(0.55) saturate(0.45) !important;
+    opacity: 0.4 !important;
+    filter: grayscale(0.6) saturate(0.4) !important;
     box-shadow: none !important;
     cursor: not-allowed !important;
-    pointer-events: auto !important;
   }
-  .nebra-cta-ready {
+  .nebra-cta-ready,
+  button[data-nebra-locked="false"] {
     opacity: 1 !important;
     filter: none !important;
     cursor: pointer !important;
@@ -1429,17 +1434,22 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
     return boxes.find((cb) => !cb.closest("#nebra-otp-modal")) || null;
   }
 
-  function findPasswordInputs() {
-    const pwInputs = Array.from(document.querySelectorAll('input[type="password"]'))
-      .filter((el) => !el.closest("#nebra-otp-modal"));
-    return {
-      pass: pwInputs[0] || null,
-      confirm: pwInputs[1] || null,
-    };
+  function findPhoneInput() {
+    return document.querySelector('input[type="tel"], input[name*="phone" i], #phone, #phoneNumber');
   }
 
-  function findPhoneInput() {
-    return document.querySelector('#nebra-otp-modal ~ * input[type="tel"], input[type="tel"], input[name*="phone" i], #phone, #phoneNumber');
+  function findPasswordPair() {
+    const allInputs = Array.from(document.querySelectorAll("input")).filter((el) => {
+      if (el.closest("#nebra-otp-modal")) return false;
+      const type = (el.type || "text").toLowerCase();
+      if (["checkbox", "radio", "submit", "button", "hidden", "tel", "email"].includes(type)) return false;
+      const hint = ((el.id || "") + " " + (el.name || "") + " " + (el.placeholder || "") + " " + (el.getAttribute("aria-label") || "")).toLowerCase();
+      return type === "password" || hint.includes("password") || hint.includes("confirm");
+    });
+    return {
+      pass: allInputs[0] || null,
+      confirm: allInputs[1] || null,
+    };
   }
 
   function isPhoneTabActive() {
@@ -1452,26 +1462,25 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
 
   function getFormState() {
     const terms = findTermsCheckbox();
-    const { pass, confirm } = findPasswordInputs();
     const phone = findPhoneInput();
+    const { pass, confirm } = findPasswordPair();
 
     const phoneDigits = phone ? (phone.value || "").replace(/\D/g, "") : "";
     const phoneOk = !isPhoneTabActive() || phoneDigits.length >= 7;
-    const passVal = pass ? (pass.value || "") : "";
-    const confirmVal = confirm ? (confirm.value || "") : "";
-    const passOk = passVal.length >= 4 && (!confirm || confirmVal === passVal);
+
+    const passVal = pass ? (pass.value || "").trim() : "";
+    const confirmVal = confirm ? (confirm.value || "").trim() : "";
+    const passOk = pass ? (passVal.length >= 4 && (!confirm || confirmVal === passVal)) : true;
+
     const termsOk = terms ? !!terms.checked : true;
+
+    const ccEl = document.querySelector('select[name*="country" i], #countryCode, select');
+    const cc = ccEl && ccEl.value ? ccEl.value.trim() : "+256";
+    const formattedPhone = (cc + " " + (phone ? phone.value.trim() : "")).trim();
 
     return {
       ready: phoneOk && passOk && termsOk,
-      phoneOk,
-      passOk,
-      termsOk,
-      formattedPhone: (() => {
-        const ccEl = document.querySelector('select[name*="country" i], #countryCode, select');
-        const cc = ccEl && ccEl.value ? ccEl.value.trim() : "+256";
-        return (cc + " " + (phone ? phone.value.trim() : "")).trim();
-      })(),
+      formattedPhone,
     };
   }
 
@@ -1496,7 +1505,6 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
     });
   }
 
-  // Block any automatic redirect to index.html before OTP is actually verified
   const origAssign = window.location.assign.bind(window.location);
   const origReplace = window.location.replace.bind(window.location);
   function guardTarget(url) {
@@ -1514,12 +1522,17 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
     window.location.replace = function (url) { if (!guardTarget(url)) origReplace(url); };
   } catch (_) {}
 
-  // Intercept Create account click & form submit strictly
   document.addEventListener("click", function (e) {
     const btn = e.target.closest("button, [role='button'], input[type='submit']");
-    if (!btn || btn.closest("#nebra-otp-modal")) return;
+    if (!btn || btn.closest("#nebra-otp-modal")) {
+      setTimeout(syncCreateButtonState, 30);
+      return;
+    }
     const txt = (btn.textContent || btn.value || "").trim().toLowerCase();
-    if (!txt.includes("create account")) return;
+    if (!txt.includes("create account")) {
+      setTimeout(syncCreateButtonState, 30);
+      return;
+    }
 
     const state = getFormState();
     syncCreateButtonState();
@@ -1556,7 +1569,6 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
     }
   }, true);
 
-  // Enforce 6-digit OTP completion inside the modal before allowing redirect
   function wireOtpStrictVerify() {
     const modal = document.getElementById("nebra-otp-modal");
     const verifyBtn = document.getElementById("nebra-otp-verify");
@@ -1578,19 +1590,18 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
     }, true);
   }
 
-  ["input", "change", "keyup"].forEach((evt) => {
+  ["input", "change", "keyup", "focusin"].forEach((evt) => {
     document.addEventListener(evt, () => {
       syncCreateButtonState();
       hidePrematureSuccessBanner();
     }, true);
   });
 
-  const obs = new MutationObserver(() => {
+  setInterval(() => {
     syncCreateButtonState();
     hidePrematureSuccessBanner();
     wireOtpStrictVerify();
-  });
-  obs.observe(document.documentElement, { childList: true, subtree: true });
+  }, 400);
 
   window.addEventListener("DOMContentLoaded", () => {
     syncCreateButtonState();
