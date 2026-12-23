@@ -286,3 +286,17 @@ body, html {
 .nebra-chat-cta{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#1d6ff2;color:#fff;border:0;border-radius:999px;padding:14px 18px;font-size:17px;font-weight:600;cursor:pointer}
 #nebra-images-view,[data-nebra-images-panel]{display:none}
 #nebra-images-view.is-active,[data-nebra-images-panel].is-active{display:block}
+
+
+.nebra-chat-item{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:transparent;border:0;color:#e5e7eb;padding:9px 10px;border-radius:10px;font-size:14px;text-align:left;cursor:pointer}
+.nebra-chat-item:hover,.nebra-chat-item.is-active{background:#181824}
+.nebra-chat-item-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nebra-ws-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:1001}
+.nebra-ws-modal{position:fixed;left:12px;right:12px;bottom:12px;max-height:78vh;background:#0d0f17;color:#f3f4f6;border:1px solid rgba(255,255,255,.12);border-radius:18px;z-index:1002;display:none;flex-direction:column;overflow:hidden}
+.nebra-ws-modal.is-open{display:flex}
+.nebra-ws-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.1)}
+.nebra-ws-close{background:#1d1f2b;color:#fff;border:0;border-radius:999px;width:32px;height:32px;cursor:pointer}
+.nebra-ws-body{padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;font-size:14px}
+.nebra-ws-card{background:#151824;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px}
+.nebra-ws-btn{background:#6d28d9;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer}
+.nebra-ws-input{width:100%;box-sizing:border-box;background:#090b12;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:10px 12px}

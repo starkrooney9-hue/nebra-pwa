@@ -49,7 +49,7 @@
     </header>
 
     <!-- Slide-out History Sidebar -->
-    <aside id="sidebar" class="sidebar hidden">
+    <aside id="sidebar" class="sidebar hidden" hidden>
       <div class="sidebar-header">
         <span>Chats</span>
         <button id="new-chat-btn" class="new-chat-btn">+ New</button>
@@ -58,7 +58,7 @@
         <li class="active">Current Session</li>
       </ul>
     </aside>
-    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden" hidden></div>
 
     <!-- Main Chat Canvas -->
     <main class="chat-area" id="chat-area">
@@ -114,6 +114,15 @@ if (!__nebraToken) {
     window.location.replace(hasAccount === "1" ? "./login_page.html" : "./opening_page.html");
   }
 </script>
+
+<div id="nebra-workspace-backdrop" class="nebra-ws-backdrop" hidden></div>
+<section id="nebra-workspace-modal" class="nebra-ws-modal" aria-hidden="true">
+  <div class="nebra-ws-head">
+    <h2 id="nebra-ws-title">Nebra</h2>
+    <button type="button" id="nebra-ws-close" class="nebra-ws-close" aria-label="Close">✕</button>
+  </div>
+  <div id="nebra-ws-body" class="nebra-ws-body"></div>
+</section>
 </body>
 </html>
 
