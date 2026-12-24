@@ -805,7 +805,7 @@
      * Leave empty ("") until your backend is connected.
      */
     const NEBRA_CONFIG = {
-      AUTH_API_URL: "https://nebra-pwa-backend-production.up.railway.app/api/auth/register",
+      AUTH_API_URL: "https://nebra-pwa-backend.onrender.com/api/auth/register",
       LOGIN_PAGE_URL: "./login_page.html",
       APP_HOME_URL: "./index.html"
     };
@@ -1076,7 +1076,7 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
   const agreeBtn = document.getElementById("nebraLegalAgree");
   if (!modal || !titleEl || !bodyEl) return;
 
-  const API_BASE = "https://nebra-pwa-backend-production.up.railway.app/api/legal";
+  const API_BASE = "https://nebra-pwa-backend.onrender.com/api/legal";
   const fallbackDocs = {
     terms: { title: "Terms and Conditions", body: "<p>Loading Terms and Conditions...</p>" },
     privacy: { title: "Privacy Policy", body: "<p>Loading Privacy Policy...</p>" }

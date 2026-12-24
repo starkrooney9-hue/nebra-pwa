@@ -1,7 +1,7 @@
 (() => {
   const BASE_URL =
     (typeof window.API_BASE_URL === "string" && window.API_BASE_URL.trim()) ||
-    "https://nebra-pwa-backend-production.up.railway.app/api";
+    "https://nebra-pwa-backend.onrender.com/api";
 
   async function streamMessage({ content, conversationId, onToken }) {
     const response = await fetch(`${BASE_URL}/chat`, {
