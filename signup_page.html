@@ -1159,28 +1159,133 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
 })();
 </script>
 
+<script type="module" src="./phone-auth.js"></script>
 <script id="nebra-otp-hook">
 (function () {
   if (window.__nebraOtpHookInstalled) return;
   window.__nebraOtpHookInstalled = true;
 
+  let activePhone = "";
+  let resendTimer = null;
+
   function getPhoneValue() {
-    const phoneEl = document.querySelector('input[type="tel"], input[name*="phone" i], #phone, #phoneNumber');
+    const phoneEl = document.querySelector('input[type="tel"], input[name*="phone" i], #phone, #phoneNumber, #phoneInput');
     const ccEl = document.querySelector('select[name*="country" i], #countryCode, select');
-    const cc = (ccEl && ccEl.value) ? ccEl.value.trim() : "+256";
-    const num = (phoneEl && phoneEl.value) ? phoneEl.value.trim() : "";
-    return (cc + " " + num).trim();
+    const cc = ccEl && ccEl.value ? ccEl.value.trim() : "+256";
+    const num = phoneEl && phoneEl.value ? phoneEl.value.trim() : "";
+    const raw = (cc + num).trim();
+    if (window.NebraPhoneAuth && typeof window.NebraPhoneAuth.normalizeUgPhone === "function") {
+      return window.NebraPhoneAuth.normalizeUgPhone(raw, cc);
+    }
+    return raw;
   }
 
   function isPhoneTabActive() {
     const emailInput = document.querySelector('input[type="email"]');
-    const phoneInput = document.querySelector('input[type="tel"], input[name*="phone" i], #phone, #phoneNumber');
+    const phoneInput = document.querySelector('input[type="tel"], input[name*="phone" i], #phone, #phoneNumber, #phoneInput');
     if (phoneInput && phoneInput.offsetParent !== null) return true;
     if (emailInput && emailInput.offsetParent !== null) return false;
     return true;
   }
 
-  document.addEventListener("click", function (e) {
+  function setModalMessage(text, isError = false) {
+    const msgEl = document.querySelector("#nebra-otp-modal #msgEl, #nebra-otp-modal .n-msg, #nebra-otp-modal [data-otp-msg]");
+    if (msgEl) {
+      msgEl.textContent = text;
+      msgEl.style.color = isError ? "#ff8a8a" : "";
+    }
+  }
+
+  function startResendCooldown(seconds = 600) {
+    const modal = document.getElementById("nebra-otp-modal");
+    if (!modal) return;
+    const resendBtn = modal.querySelector("#resendBtn, [data-resend]") ||
+      Array.from(modal.querySelectorAll("button")).find((b) => /resend/i.test(b.textContent || ""));
+    const timerEl = modal.querySelector("#timerEl, [data-timer]");
+    clearInterval(resendTimer);
+
+    let left = Number(seconds) || 600;
+    if (resendBtn) resendBtn.disabled = true;
+
+    const tick = () => {
+      if (timerEl) {
+        timerEl.innerHTML = "&#9201; You can resend in <strong>" + left + "</strong> seconds";
+      }
+      if (left <= 0) {
+        clearInterval(resendTimer);
+        if (resendBtn) resendBtn.disabled = false;
+        if (timerEl) timerEl.textContent = "";
+        return;
+      }
+      left -= 1;
+    };
+    tick();
+    resendTimer = setInterval(tick, 1000);
+  }
+
+  function getOtpCode() {
+    const modal = document.getElementById("nebra-otp-modal");
+    if (!modal) return "";
+    const boxes = Array.from(modal.querySelectorAll(".n-box, input[maxlength='1']"));
+    if (boxes.length) return boxes.map((el) => (el.value || "").trim()).join("");
+    const single = modal.querySelector("input[type='text'], input[type='tel'], input[type='number']");
+    return single ? single.value.trim() : "";
+  }
+
+  function bindModalControls() {
+    const modal = document.getElementById("nebra-otp-modal");
+    if (!modal) return;
+
+    const verifyBtn = document.getElementById("nebra-otp-verify");
+    if (verifyBtn && !verifyBtn.dataset.nebraPhoneOwned) {
+      verifyBtn.dataset.nebraPhoneOwned = "1";
+      verifyBtn.addEventListener("click", async function (e) {
+        if (!activePhone || !window.NebraPhoneAuth) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const code = getOtpCode();
+        if (code.length < 6) {
+          setModalMessage("Enter all 6 digits to verify.", true);
+          return;
+        }
+
+        verifyBtn.disabled = true;
+        setModalMessage("Verifying code...");
+        try {
+          await window.NebraPhoneAuth.verifyNebraPhoneOtp(activePhone, code);
+          window.location.href = "./index.html";
+        } catch (err) {
+          setModalMessage(err.message || "Invalid or expired verification code.", true);
+          verifyBtn.disabled = false;
+        }
+      }, true);
+    }
+
+    const resendBtn = modal.querySelector("#resendBtn, [data-resend]") ||
+      Array.from(modal.querySelectorAll("button")).find((b) => /resend/i.test(b.textContent || ""));
+    if (resendBtn && !resendBtn.dataset.nebraPhoneOwned) {
+      resendBtn.dataset.nebraPhoneOwned = "1";
+      resendBtn.addEventListener("click", async function (e) {
+        if (!activePhone || !window.NebraPhoneAuth) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        setModalMessage("Sending fresh SMS code...");
+        try {
+          const info = await window.NebraPhoneAuth.sendNebraPhoneOtp(activePhone);
+          activePhone = info.phone || activePhone;
+          startResendCooldown(info.expiresInSeconds || 600);
+          setModalMessage("Fresh code sent via SMS.");
+        } catch (err) {
+          setModalMessage(err.message || "Could not resend SMS code.", true);
+          resendBtn.disabled = false;
+        }
+      }, true);
+    }
+  }
+
+  document.addEventListener("click", async function (e) {
     const btn = e.target.closest("button, [role='button']");
     if (!btn) return;
     const label = (btn.textContent || "").trim().toLowerCase();
@@ -1193,8 +1298,23 @@ showStatus("success", "Account created successfully! Redirecting to NEBRA...");
     e.preventDefault();
     e.stopImmediatePropagation();
 
+    activePhone = getPhoneValue();
+    bindModalControls();
+
     if (typeof window.__openNebraOtpModal === "function") {
-      window.__openNebraOtpModal(getPhoneValue());
+      window.__openNebraOtpModal(activePhone);
+    }
+
+    if (window.NebraPhoneAuth && typeof window.NebraPhoneAuth.sendNebraPhoneOtp === "function") {
+      setModalMessage("Sending SMS verification code...");
+      try {
+        const info = await window.NebraPhoneAuth.sendNebraPhoneOtp(activePhone);
+        activePhone = info.phone || activePhone;
+        startResendCooldown(info.expiresInSeconds || 600);
+        setModalMessage("Code sent to " + activePhone + ".");
+      } catch (err) {
+        setModalMessage(err.message || "Failed to send SMS OTP.", true);
+      }
     }
   }, true);
 })();
